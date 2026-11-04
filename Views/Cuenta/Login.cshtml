@@ -1,0 +1,46 @@
+@model LoginVM
+@{
+    ViewData["Title"] = "Ingresar";
+}
+
+<div class="acceso">
+    <div class="acceso-arte" aria-hidden="true">
+        <div class="puerta-grande"><img src="~/img/isotipo-claro.svg" alt="" /></div>
+        <blockquote>Hay alguien esperando que le abras la puerta.</blockquote>
+    </div>
+
+    <div class="acceso-form">
+        <div class="formulario-angosto w-100">
+            <h1 class="h2">Ingresá a Querencia</h1>
+            <p class="text-body-secondary mb-4">¿No tenés cuenta? <a asp-action="Registro">Creala en un minuto</a>. Si manejas o formas parte de una asociación, <a asp-action="RegistroAsociacion">registrala acá</a>.</p>
+
+            <form asp-action="Login" method="post" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email" autofocus />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="field-validation-error"></span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <div class="form-check mb-0">
+                        <input asp-for="Recordarme" class="form-check-input" />
+                        <label asp-for="Recordarme" class="form-check-label"></label>
+                    </div>
+                    <a asp-action="OlvideContrasena" class="small">¿Olvidaste tu contraseña?</a>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" data-testid="btn-ingresar">Ingresar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

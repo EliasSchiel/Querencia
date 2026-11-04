@@ -1,0 +1,91 @@
+@model List<Publicacion>
+@{
+    ViewData["Title"] = "Mis publicaciones";
+}
+
+<div class="container">
+    <header class="encabezado-pagina encabezado-seccion">
+        <div>
+            <h1>Mis publicaciones</h1>
+            <p>Seguí el estado de cada publicación y elegí a la familia adoptante.</p>
+        </div>
+        <a class="btn btn-ocre" asp-controller="Mascotas" asp-action="Index">Publicar otra mascota</a>
+    </header>
+
+    <div class="panel">
+        @if (Model.Count == 0)
+        {
+            <div class="vacio">
+                <img src="~/img/isotipo.svg" alt="" />
+                <p>No publicaste ninguna mascota todavía. Cargala en «Mis mascotas» y tocá «Publicar para adopción».</p>
+                <a class="btn btn-primary" asp-controller="Mascotas" asp-action="Index">Ir a mis mascotas</a>
+            </div>
+        }
+        @foreach (var p in Model)
+        {
+            var m = p.Mascota!;
+            var pendientes = p.Solicitudes.Count(s => s.Estado == EstadoSolicitud.Pendiente);
+            var aceptada = p.Solicitudes.FirstOrDefault(s => s.Estado == EstadoSolicitud.Aceptada);
+            <div class="fila-item" data-testid="fila-publicacion" data-nombre="@m.Nombre" data-estado="@p.Estado">
+                <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+                <div>
+                    <h3>@m.Nombre</h3>
+                    <span class="@p.Estado.CssClase()">@p.Estado.Nombre()</span>
+                    @if (p.Tipo != TipoPublicacion.Adopcion)
+                    {
+                        <span class="@p.Tipo.CssClase() tipo-en-linea">@p.Tipo.Nombre()</span>
+                    }
+                    <p class="mascota-datos mt-1 mb-0">
+                        @p.Localidad.Lugar(). Creada el @p.CreadoEn.ToString("dd/MM/yyyy").
+                        @if (p.Estado == EstadoPublicacion.Publicada && p.RecibeSolicitudes)
+                        {
+                            <text>@(pendientes == 1 ? "1 solicitud para revisar." : $"{pendientes} solicitudes para revisar.")</text>
+                        }
+                        else if (p.Tipo == TipoPublicacion.PedidoAyuda && p.MontoObjetivo.HasValue)
+                        {
+                            <text>Recaudado: @((p.MontoRecaudado ?? 0).Pesos()) de @(p.MontoObjetivo.Value.Pesos()).</text>
+                        }
+                    </p>
+                    @if (p.Estado is EstadoPublicacion.Rechazada or EstadoPublicacion.Retirada && !string.IsNullOrEmpty(p.MotivoRechazo))
+                    {
+                        <div class="aviso-rechazo"><strong>Motivo:</strong> @p.MotivoRechazo</div>
+                    }
+                    @if (p.DebeRendir)
+                    {
+                        <div class="mt-2"><partial name="_EstadoRendicion" model="p" /></div>
+                    }
+                    else if (p.Tipo == TipoPublicacion.PedidoAyuda && p.Comprobante?.Estado == EstadoComprobante.Aprobado)
+                    {
+                        <p class="small mt-1 mb-0"><span class="estado estado-ok">Rendida</span> Comprobante aprobado.</p>
+                    }
+                </div>
+                <div class="acciones">
+                    @if (p.RecibeSolicitudes && p.Estado is EstadoPublicacion.Publicada or EstadoPublicacion.EnProceso or EstadoPublicacion.Adoptada or EstadoPublicacion.EnTransito)
+                    {
+                        <a class="btn btn-sm btn-primary" asp-action="Solicitudes" asp-route-id="@p.Id" data-testid="btn-ver-solicitudes">Solicitudes</a>
+                    }
+                    @if (p.Estado != EstadoPublicacion.Pendiente && p.Estado != EstadoPublicacion.Rechazada && p.Estado != EstadoPublicacion.Retirada)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@p.Id">@(p.Tipo == TipoPublicacion.PedidoAyuda && p.Estado == EstadoPublicacion.Publicada ? "Actualizar recaudado" : "Ver")</a>
+                    }
+                    @if (p.Estado == EstadoPublicacion.EnProceso && aceptada != null)
+                    {
+                        <a class="btn btn-sm btn-ocre" asp-controller="Adopciones" asp-action="Registrar" asp-route-solicitudId="@aceptada.Id" data-testid="btn-registrar-entrega">Registrar entrega</a>
+                    }
+                    @if (p.Estado is EstadoPublicacion.Pendiente or EstadoPublicacion.Rechazada)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Editar" asp-route-id="@p.Id">@(p.Estado == EstadoPublicacion.Rechazada ? "Corregir y reenviar" : "Editar")</a>
+                    }
+                    @if (p.Estado is EstadoPublicacion.Pendiente or EstadoPublicacion.Publicada or EstadoPublicacion.Rechazada)
+                    {
+                        <button type="button" class="btn btn-sm btn-link-suave"
+                                data-accion="@Url.Action("Retirar", new { id = p.Id })"
+                                data-confirmar="¿Retirar la publicación de @m.Nombre?"
+                                data-texto="Deja de verse y las solicitudes pendientes se cierran. Podés volver a publicarla más adelante."
+                                data-boton="Retirar" data-peligro="true">Retirar</button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,66 @@
+@model PerfilVM
+@{
+    ViewData["Title"] = "Mi perfil";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Mi perfil</h1>
+        <p>Estos datos los ve la otra persona cuando se acepta una solicitud de adopción.</p>
+    </header>
+
+    <div class="panel" style="max-width: 760px">
+        <form asp-action="Perfil" method="post" enctype="multipart/form-data" novalidate>
+            <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="arco" style="width: 84px">
+                    <img src="@(Model.FotoActual ?? Url.Content("~/img/sin-foto.svg"))" alt="Tu foto de perfil" />
+                </div>
+                <div>
+                    <label asp-for="Foto" class="form-label"></label>
+                    <input asp-for="Foto" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                    <span asp-validation-for="Foto" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="email">Correo</label>
+                <input id="email" class="form-control" value="@Model.Email" disabled />
+            </div>
+            <div class="mb-3">
+                <label asp-for="NombreCompleto" class="form-label"></label>
+                <input asp-for="NombreCompleto" class="form-control" />
+                <span asp-validation-for="NombreCompleto" class="field-validation-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Telefono" class="form-label"></label>
+                <input asp-for="Telefono" class="form-control" autocomplete="tel" placeholder="2954 123456" />
+                <span asp-validation-for="Telefono" class="field-validation-error"></span>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="ProvinciaId" class="form-label"></label>
+                    <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select" data-localidades="#LocalidadId">
+                        <option value="">Elegí…</option>
+                    </select>
+                    <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="LocalidadId" class="form-label"></label>
+                    <select asp-for="LocalidadId" asp-items="@(ViewBag.Localidades as SelectList)" class="form-select">
+                        <option value="">Elegí…</option>
+                    </select>
+                    <span asp-validation-for="LocalidadId" class="field-validation-error"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </form>
+    </div>
+
+    <partial name="_EliminarCuenta" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

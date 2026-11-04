@@ -1,0 +1,118 @@
+@model RegistroAsociacionVM
+@{
+    ViewData["Title"] = "Registrar una asociación";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Registrar una asociación protectora</h1>
+        <p>
+            Las asociaciones verificadas publican sin revisión previa, pueden pedir primer hogar, tránsito o ayuda para urgencias,
+            y reciben donaciones directas en su cuenta. Querencia no cobra comisiones.
+        </p>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form asp-action="RegistroAsociacion" method="post" enctype="multipart/form-data" class="panel" novalidate>
+                <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+                <h2 class="h4 mb-3">La asociación</h2>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label asp-for="Nombre" class="form-label"></label>
+                        <input asp-for="Nombre" class="form-control" />
+                        <span asp-validation-for="Nombre" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Cuit" class="form-label"></label>
+                        <input asp-for="Cuit" class="form-control" placeholder="30-12345678-9" inputmode="numeric" />
+                        <span asp-validation-for="Cuit" class="field-validation-error"></span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Descripcion" class="form-label"></label>
+                    <textarea asp-for="Descripcion" class="form-control" rows="4"
+                              placeholder="Desde cuándo trabajan, qué animales rescatan, si tienen refugio o red de tránsitos…"></textarea>
+                    <span asp-validation-for="Descripcion" class="field-validation-error"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="ProvinciaId" class="form-label"></label>
+                        <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select" data-localidades="#LocalidadId">
+                            <option value="">Elegí…</option>
+                        </select>
+                        <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="LocalidadId" class="form-label"></label>
+                        <select asp-for="LocalidadId" asp-items="@(ViewBag.Localidades as SelectList)" class="form-select">
+                            <option value="">Elegí…</option>
+                        </select>
+                        <span asp-validation-for="LocalidadId" class="field-validation-error"></span>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Documentacion" class="form-label"></label>
+                    <input asp-for="Documentacion" type="file" class="form-control" accept=".pdf,application/pdf" />
+                    <div class="form-text">Estatuto, personería jurídica o constancia de CUIT. Solo la ve el equipo de Querencia. Hasta 10 MB.</div>
+                    <span asp-validation-for="Documentacion" class="field-validation-error"></span>
+                </div>
+
+                <h2 class="h4 mb-3">La cuenta</h2>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Responsable" class="form-label"></label>
+                        <input asp-for="Responsable" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="Responsable" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Telefono" class="form-label"></label>
+                        <input asp-for="Telefono" class="form-control" autocomplete="tel" />
+                        <span asp-validation-for="Telefono" class="field-validation-error"></span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email" />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <div class="form-text">Al menos 6 caracteres, con una minúscula y un número.</div>
+                        <span asp-validation-for="Password" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmarPassword" class="form-label"></label>
+                        <input asp-for="ConfirmarPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmarPassword" class="field-validation-error"></span>
+                    </div>
+                </div>
+
+                <p class="form-text mb-3">
+                    Al registrar la asociación aceptás los <a asp-controller="Home" asp-action="Terminos" target="_blank">términos y condiciones</a>
+                    (incluida la rendición de colectas) y la <a asp-controller="Home" asp-action="Privacidad" target="_blank">política de privacidad</a>.
+                </p>
+                <button type="submit" class="btn btn-primary" data-testid="btn-registrar-asociacion">Enviar para verificar</button>
+            </form>
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="panel">
+                <h2 class="h4">Cómo sigue</h2>
+                <ol class="lista-pasos">
+                    <li>Revisamos el CUIT y la documentación, normalmente en pocos días.</li>
+                    <li>Mientras tanto ya podés ingresar y cargar a tus animales.</li>
+                    <li>Cuando quede verificada, completá en «Mi asociación» tu alias, CBU o enlaces para recibir donaciones.</li>
+                    <li>Publicá: tus publicaciones se ven al instante y llevan la insignia de asociación verificada.</li>
+                </ol>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

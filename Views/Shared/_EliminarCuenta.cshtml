@@ -1,0 +1,33 @@
+@* Zona para dar de baja la cuenta. Se usa en «Mi perfil» y en «Mi asociación». *@
+@{
+    var esAsociacion = User.IsInRole(Roles.Asociacion);
+}
+<section class="panel zona-peligro mt-4" style="max-width: 760px" aria-labelledby="tituloEliminar">
+    <h2 class="h4" id="tituloEliminar">Eliminar @(esAsociacion ? "la cuenta de la asociación" : "mi cuenta")</h2>
+    <p class="text-body-secondary">
+        Borramos tus datos personales (nombre, correo, teléfono y fotos de perfil@(esAsociacion ? ", logo, documentación y datos para donar" : "")),
+        retiramos tus publicaciones abiertas y cancelamos tus solicitudes. Las adopciones ya concretadas se conservan sin tus datos,
+        porque la otra persona también forma parte de ese historial. No se puede deshacer.
+    </p>
+    <form asp-controller="Cuenta" asp-action="EliminarCuenta" method="post" id="formEliminarCuenta" class="d-flex flex-wrap gap-2 align-items-end" novalidate>
+        <div>
+            <label for="PasswordEliminar" class="form-label">Tu contraseña</label>
+            <input id="PasswordEliminar" name="Password" type="password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-peligro">Eliminar cuenta</button>
+    </form>
+</section>
+<script>
+    document.getElementById("formEliminarCuenta").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const form = ev.currentTarget;
+        if (!form.Password.value) { Q.error("Ingresá tu contraseña para confirmar."); return; }
+        const ok = await Q.confirmar({
+            titulo: "¿Eliminar la cuenta?",
+            texto: "Se borran tus datos personales y no se puede deshacer.",
+            boton: "Sí, eliminar",
+            peligro: true
+        });
+        if (ok) form.submit();
+    });
+</script>

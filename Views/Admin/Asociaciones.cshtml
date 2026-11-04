@@ -1,0 +1,115 @@
+@model List<Asociacion>
+@{
+    ViewData["Title"] = "Asociaciones";
+    var ver = (string)ViewBag.Ver;
+    var pendientes = (int)ViewBag.Pendientes;
+    var filtros = new[] { ("pendientes", $"Por verificar ({pendientes})"), ("verificadas", "Verificadas"), ("rechazadas", "Rechazadas"), ("todas", "Todas") };
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Asociaciones</h1>
+        <p>Antes de verificar, revisá que el CUIT corresponda a una asociación civil o fundación y que la documentación coincida con el nombre.</p>
+    </header>
+
+    <nav class="tipos-filtro mb-4" aria-label="Filtrar asociaciones">
+        @foreach (var (clave, texto) in filtros)
+        {
+            <a class="@(ver == clave ? "activo" : "")" asp-action="Asociaciones" asp-route-ver="@clave">@texto</a>
+        }
+    </nav>
+
+    @if (Model.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>No hay asociaciones en esta lista.</p>
+        </div>
+    }
+
+    @foreach (var a in Model)
+    {
+        <article class="panel moderacion" data-testid="asociacion-item" data-nombre="@a.Nombre">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                <div>
+                    <h2 class="h3 mb-0">@a.Nombre</h2>
+                    <small class="text-body-secondary">CUIT @a.CuitFormateado. @a.Localidad.Lugar(). Se registró el @a.CreadoEn.ToString("dd/MM/yyyy").</small>
+                </div>
+                <span class="@a.Estado.CssClase()">@a.Estado.Nombre()</span>
+            </div>
+
+            <p style="white-space: pre-line">@a.Descripcion</p>
+
+            <div class="respuestas">
+                <span>Responsable: @a.Responsable</span>
+                <span>@a.Telefono</span>
+                <span>@a.EmailContacto</span>
+                <span>@(a.TieneDatosDonacion ? "Cargó datos para donar" : "Sin datos para donar")</span>
+            </div>
+
+            @if (a.Estado == EstadoAsociacion.Rechazada && !string.IsNullOrEmpty(a.MotivoRechazo))
+            {
+                <div class="aviso-rechazo mb-3"><strong>Motivo:</strong> @a.MotivoRechazo</div>
+            }
+            @if (a.VerificadaPor != null && a.FechaVerificacion.HasValue)
+            {
+                <p class="small text-body-secondary">Revisada por @a.VerificadaPor.NombreCompleto el @a.FechaVerificacion.Value.ToString("dd/MM/yyyy HH:mm").</p>
+            }
+
+            <div class="d-flex gap-2 flex-wrap">
+                @if (!string.IsNullOrEmpty(a.DocumentacionRuta))
+                {
+                    <a class="btn btn-outline-primary" asp-controller="Asociaciones" asp-action="Documentacion" asp-route-id="@a.Id" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Ver documentación</a>
+                }
+                else
+                {
+                    <span class="estado estado-alerta align-self-center">Sin documentación</span>
+                }
+                @if (a.Estado != EstadoAsociacion.Verificada)
+                {
+                    <button data-testid="btn-verificar" type="button" class="btn btn-primary"
+                            data-accion="@Url.Action("VerificarAsociacion", new { id = a.Id })"
+                            data-confirmar="¿Verificar a @a.Nombre?"
+                            data-texto="Va a poder publicar sin revisión previa y recibir donaciones en Querencia."
+                            data-boton="Verificar">Verificar</button>
+                }
+                @if (a.Estado != EstadoAsociacion.Rechazada)
+                {
+                    <button type="button" class="btn btn-outline-primary" data-rechazar-asociacion="@a.Id" data-nombre="@a.Nombre"
+                            data-verificada="@(a.EstaVerificada ? "true" : "false")">@(a.EstaVerificada ? "Quitar verificación" : "Rechazar")</button>
+                }
+            </div>
+        </article>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("click", async (ev) => {
+            const btn = ev.target.closest("[data-rechazar-asociacion]");
+            if (!btn) return;
+            const verificada = btn.dataset.verificada === "true";
+
+            const { value: motivo, isConfirmed } = await Swal.fire({
+                title: verificada ? `Quitar la verificación a ${btn.dataset.nombre}` : `Rechazar a ${btn.dataset.nombre}`,
+                text: verificada ? "Sus publicaciones abiertas dejan de verse." : "",
+                input: "textarea",
+                inputLabel: "Motivo (lo va a leer la asociación)",
+                inputPlaceholder: "Ej.: el CUIT no coincide con el nombre de la documentación.",
+                inputAttributes: { maxlength: "500" },
+                showCancelButton: true,
+                confirmButtonText: verificada ? "Quitar verificación" : "Rechazar",
+                cancelButtonText: "Volver",
+                confirmButtonColor: Q.colores.peligro,
+                reverseButtons: true,
+                inputValidator: (v) => (!v || v.trim().length < 10) ? "Escribí al menos 10 caracteres." : undefined
+            });
+            if (!isConfirmed) return;
+
+            const r = await Q.post(`/Admin/RechazarAsociacion/${btn.dataset.rechazarAsociacion}`, { motivo });
+            if (!r.ok) { Q.error(r.mensaje); return; }
+            sessionStorage.setItem("q-aviso", r.mensaje);
+            location.reload();
+        });
+    </script>
+}

@@ -1,0 +1,166 @@
+@model AsociacionFormVM
+@{
+    var a = Model.Actual!;
+    ViewData["Title"] = "Mi asociación";
+}
+
+<div class="container">
+    <header class="encabezado-pagina encabezado-seccion">
+        <div>
+            <h1>@a.Nombre</h1>
+            <p>CUIT @a.CuitFormateado. <span class="@a.Estado.CssClase()">@a.Estado.Nombre()</span></p>
+        </div>
+        @if (a.EstaVerificada)
+        {
+            <a class="btn btn-outline-primary" asp-action="Perfil" asp-route-id="@a.Id">Ver perfil público</a>
+        }
+    </header>
+
+    @if (a.Estado == EstadoAsociacion.Pendiente)
+    {
+        <div class="nota-requisitos mb-4">
+            <h2>Estamos verificando tu asociación</h2>
+            <p class="mb-0">Mientras tanto podés cargar mascotas en «Mis mascotas». Cuando quede verificada vas a poder publicarlas y recibir donaciones.</p>
+        </div>
+    }
+    else if (a.Estado == EstadoAsociacion.Rechazada)
+    {
+        <div class="aviso-rechazo mb-4">
+            <strong>La verificación fue rechazada:</strong> @a.MotivoRechazo
+            <div class="mt-1">Corregí lo que haga falta, adjuntá la documentación de nuevo y guardá: vuelve a revisión.</div>
+        </div>
+    }
+
+    <form asp-action="Mia" method="post" enctype="multipart/form-data" novalidate>
+        <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="panel">
+                    <h2 class="h4 mb-3">Datos públicos</h2>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img class="asociacion-logo" src="@(a.LogoRuta ?? Url.Content("~/img/isotipo.svg"))" alt="Logo actual" />
+                        <div class="flex-grow-1">
+                            <label asp-for="Logo" class="form-label"></label>
+                            <input asp-for="Logo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                            <span asp-validation-for="Logo" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Descripcion" class="form-label"></label>
+                        <textarea asp-for="Descripcion" class="form-control" rows="5"></textarea>
+                        <span asp-validation-for="Descripcion" class="field-validation-error"></span>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="ProvinciaId" class="form-label"></label>
+                            <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select" data-localidades="#LocalidadId">
+                                <option value="">Elegí…</option>
+                            </select>
+                            <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="LocalidadId" class="form-label"></label>
+                            <select asp-for="LocalidadId" asp-items="@(ViewBag.Localidades as SelectList)" class="form-select">
+                                <option value="">Elegí…</option>
+                            </select>
+                            <span asp-validation-for="LocalidadId" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Telefono" class="form-label"></label>
+                            <input asp-for="Telefono" class="form-control" />
+                            <span asp-validation-for="Telefono" class="field-validation-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="EmailContacto" class="form-label"></label>
+                            <input asp-for="EmailContacto" class="form-control" />
+                            <span asp-validation-for="EmailContacto" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Instagram" class="form-label"></label>
+                            <input asp-for="Instagram" class="form-control" placeholder="@@usuario" />
+                            <span asp-validation-for="Instagram" class="field-validation-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="SitioWeb" class="form-label"></label>
+                            <input asp-for="SitioWeb" class="form-control" placeholder="https://" />
+                            <span asp-validation-for="SitioWeb" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2 class="h4 mb-1">Documentación</h2>
+                    <p class="small text-body-secondary">
+                        @if (!string.IsNullOrEmpty(a.DocumentacionRuta))
+                        {
+                            <text>Ya cargaste un archivo. <a asp-action="Documentacion" asp-route-id="@a.Id" target="_blank" rel="noopener">Ver el actual</a>. Subí otro solo si cambió.</text>
+                        }
+                        else
+                        {
+                            <text>Todavía no cargaste la documentación.</text>
+                        }
+                    </p>
+                    <input asp-for="Documentacion" type="file" class="form-control" accept=".pdf,application/pdf" />
+                    <span asp-validation-for="Documentacion" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="panel">
+                    <h2 class="h4 mb-1">Para recibir donaciones</h2>
+                    <p class="small text-body-secondary">
+                        Se muestran en tu perfil, en tus pedidos de ayuda y en la sección Doná de tu provincia.
+                        Las donaciones llegan directo a tu cuenta: Querencia no las toca ni cobra comisión.
+                    </p>
+                    <div class="mb-3">
+                        <label asp-for="AliasDonacion" class="form-label"></label>
+                        <input asp-for="AliasDonacion" class="form-control" />
+                        <span asp-validation-for="AliasDonacion" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CbuCvu" class="form-label"></label>
+                        <input asp-for="CbuCvu" class="form-control" inputmode="numeric" maxlength="22" />
+                        <span asp-validation-for="CbuCvu" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="TitularCuenta" class="form-label"></label>
+                        <input asp-for="TitularCuenta" class="form-control" />
+                        <span asp-validation-for="TitularCuenta" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="LinkMercadoPago" class="form-label"></label>
+                        <input asp-for="LinkMercadoPago" class="form-control" placeholder="https://link.mercadopago.com.ar/…" />
+                        <span asp-validation-for="LinkMercadoPago" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="LinkCafecito" class="form-label"></label>
+                        <input asp-for="LinkCafecito" class="form-control" placeholder="https://cafecito.app/…" />
+                        <span asp-validation-for="LinkCafecito" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="MensajeDonacion" class="form-label"></label>
+                        <textarea asp-for="MensajeDonacion" class="form-control" rows="3"
+                                  placeholder="Ej.: con $5.000 cubrimos una semana de alimento para el refugio."></textarea>
+                        <span asp-validation-for="MensajeDonacion" class="field-validation-error"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a asp-controller="Mascotas" asp-action="Index" class="btn btn-outline-primary">Ir a mis mascotas</a>
+        </div>
+    </form>
+
+    <partial name="_EliminarCuenta" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

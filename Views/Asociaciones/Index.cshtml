@@ -1,0 +1,60 @@
+@model AsociacionesIndexVM
+@{
+    ViewData["Title"] = "Asociaciones protectoras";
+}
+
+<div class="container">
+    <header class="encabezado-pagina encabezado-seccion">
+        <div>
+            <h1>Asociaciones protectoras</h1>
+            <p>
+                @(Model.ProvinciaNombre != null ? $"Verificadas en {Model.ProvinciaNombre}." : "Verificadas en todo el país.")
+                Rescatan, dan tránsito y buscan familias. Podés ver sus mascotas o ayudarlas con una donación.
+            </p>
+        </div>
+        <form method="get" asp-action="Index" class="d-flex gap-2 align-items-end" data-autoenviar>
+            <div>
+                <label for="provinciaId" class="form-label">Provincia</label>
+                <select id="provinciaId" name="provinciaId" class="form-select">
+                    <option value="0">Todo el país</option>
+                    @foreach (var p in (SelectList)ViewBag.Provincias)
+                    {
+                        <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                    }
+                </select>
+            </div>
+            <noscript><button type="submit" class="btn btn-primary">Ver</button></noscript>
+        </form>
+    </header>
+
+    @if (Model.Asociaciones.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>@(Model.ProvinciaNombre != null ? $"Todavía no hay asociaciones verificadas en {Model.ProvinciaNombre}." : "Todavía no hay asociaciones verificadas.") Si conocés una, contale de Querencia.</p>
+            <a class="btn btn-primary" asp-controller="Cuenta" asp-action="RegistroAsociacion">Registrar una asociación</a>
+        </div>
+    }
+    else
+    {
+        <div class="grilla-asociaciones">
+            @foreach (var a in Model.Asociaciones)
+            {
+                var activas = Model.PublicacionesActivas.GetValueOrDefault(a.Id);
+                <article class="asociacion">
+                    <img class="asociacion-logo" src="@(a.LogoRuta ?? Url.Content("~/img/isotipo.svg"))" alt="" />
+                    <h2 class="h4 mb-1"><a asp-action="Perfil" asp-route-id="@a.Id">@a.Nombre</a></h2>
+                    <p class="mascota-datos mb-2"><i class="bi bi-geo-alt"></i> @a.Localidad.Lugar()</p>
+                    <p class="asociacion-texto">@(a.Descripcion.Length > 160 ? a.Descripcion[..160] + "…" : a.Descripcion)</p>
+                    <p class="small mb-0">
+                        @(activas == 0 ? "Sin publicaciones activas" : activas == 1 ? "1 publicación activa" : $"{activas} publicaciones activas")
+                        @if (a.TieneDatosDonacion)
+                        {
+                            <span class="ms-2 text-success"><i class="bi bi-heart-fill"></i> Recibe donaciones</span>
+                        }
+                    </p>
+                </article>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,137 @@
+@model CatalogosVM
+@{
+    ViewData["Title"] = "Especies, razas y localidades";
+    var tab = (string)ViewBag.Tab;
+    string Activa(string t) => tab == t ? "active" : "";
+    string Visible(string t) => tab == t ? "show active" : "";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Especies, razas y localidades</h1>
+        <p>Las opciones que aparecen en los formularios. Solo se puede eliminar lo que no está en uso.</p>
+    </header>
+
+    <ul class="nav nav-pills mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @Activa("especies")" data-bs-toggle="pill" data-bs-target="#tab-especies" data-tab="especies" type="button" role="tab">Especies</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @Activa("razas")" data-bs-toggle="pill" data-bs-target="#tab-razas" data-tab="razas" type="button" role="tab">Razas</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @Activa("localidades")" data-bs-toggle="pill" data-bs-target="#tab-localidades" data-tab="localidades" type="button" role="tab">Localidades</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <section class="tab-pane fade @Visible("especies") panel" id="tab-especies" role="tabpanel">
+            <div class="encabezado-seccion mb-3">
+                <h2 class="h4">Especies</h2>
+                <button type="button" class="btn btn-ocre btn-sm" data-modal="@Url.Action("FormEspecie")">Nueva especie</button>
+            </div>
+            <table class="table tabla">
+                <thead><tr><th>Nombre</th><th>Razas</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Especies)
+                    {
+                        <tr>
+                            <td>@e.Nombre</td>
+                            <td>@e.Razas.Count</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-modal="@Url.Action("FormEspecie", new { id = e.Id })">Editar</button>
+                                <button type="button" class="btn btn-sm btn-link-suave ms-2"
+                                        data-accion="@Url.Action("EliminarEspecie", new { id = e.Id })"
+                                        data-confirmar="¿Eliminar la especie @e.Nombre?" data-texto="También se eliminan sus razas."
+                                        data-boton="Eliminar" data-peligro="true">Eliminar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="tab-pane fade @Visible("razas") panel" id="tab-razas" role="tabpanel">
+            <div class="encabezado-seccion mb-3">
+                <h2 class="h4">Razas</h2>
+                <button type="button" class="btn btn-ocre btn-sm" data-modal="@Url.Action("FormRaza")">Nueva raza</button>
+            </div>
+            <table class="table tabla">
+                <thead><tr><th>Raza</th><th>Especie</th><th>Mascotas</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Razas)
+                    {
+                        var uso = Model.UsoRazas.GetValueOrDefault(r.Id);
+                        <tr>
+                            <td>@r.Nombre</td>
+                            <td>@(r.Especie?.Nombre)</td>
+                            <td>@uso</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-modal="@Url.Action("FormRaza", new { id = r.Id })">Editar</button>
+                                @if (uso == 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-link-suave ms-2"
+                                            data-accion="@Url.Action("EliminarRaza", new { id = r.Id })"
+                                            data-confirmar="¿Eliminar la raza @r.Nombre?"
+                                            data-boton="Eliminar" data-peligro="true" data-quitar="tr">Eliminar</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="tab-pane fade @Visible("localidades") panel" id="tab-localidades" role="tabpanel">
+            <div class="encabezado-seccion mb-3">
+                <h2 class="h4">Localidades</h2>
+                <div class="d-flex gap-2 align-items-center">
+                    <form method="get" asp-action="Index" data-autoenviar>
+                        <input type="hidden" name="tab" value="localidades" />
+                        <label for="provinciaFiltro" class="visually-hidden">Provincia</label>
+                        <select id="provinciaFiltro" name="provinciaId" class="form-select form-select-sm">
+                            @foreach (var pr in Model.Provincias)
+                            {
+                                <option value="@pr.Id" selected="@(pr.Id == Model.ProvinciaFiltro)">@pr.Nombre (@pr.Localidades.Count)</option>
+                            }
+                        </select>
+                    </form>
+                    <button type="button" class="btn btn-ocre btn-sm text-nowrap" data-modal="@Url.Action("FormLocalidad", new { provinciaId = Model.ProvinciaFiltro })">Nueva localidad</button>
+                </div>
+            </div>
+            <table class="table tabla">
+                <thead><tr><th>Localidad</th><th>Provincia</th><th>Publicaciones</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Localidades)
+                    {
+                        var uso = Model.UsoLocalidades.GetValueOrDefault(l.Id);
+                        <tr>
+                            <td>@l.Nombre</td>
+                            <td>@(l.Provincia?.Nombre)</td>
+                            <td>@uso</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-modal="@Url.Action("FormLocalidad", new { id = l.Id })">Editar</button>
+                                <button type="button" class="btn btn-sm btn-link-suave ms-2"
+                                        data-accion="@Url.Action("EliminarLocalidad", new { id = l.Id })"
+                                        data-confirmar="¿Eliminar @l.Nombre?"
+                                        data-boton="Eliminar" data-peligro="true" data-quitar="tr">Eliminar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Recordar la pestaña en la URL para que al recargar después de guardar se quede en la misma.
+        document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("shown.bs.tab", () => {
+            const url = new URL(location.href);
+            url.searchParams.set("tab", b.dataset.tab);
+            history.replaceState(null, "", url);
+        }));
+    </script>
+}

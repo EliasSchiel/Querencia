@@ -1,0 +1,130 @@
+@model DonarVM
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    ViewData["Title"] = "Doná";
+    ViewData["Descripcion"] = "Doná directo a asociaciones protectoras verificadas de tu provincia. Querencia no cobra comisiones.";
+    var cafecito = Config["Querencia:Donaciones:Cafecito"];
+    var mercadoPago = Config["Querencia:Donaciones:MercadoPago"];
+    var donarQuerencia = !string.IsNullOrWhiteSpace(cafecito) || !string.IsNullOrWhiteSpace(mercadoPago);
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Doná a quienes rescatan cerca tuyo</h1>
+        <p>
+            Estas asociaciones están verificadas por Querencia. Lo que dones va directo a su cuenta:
+            nosotros no recibimos ese dinero ni cobramos comisión.
+        </p>
+    </header>
+
+    <form method="get" asp-action="Index" class="panel selector-provincia mb-4" data-autoenviar>
+        <div>
+            <label for="provinciaId" class="form-label">Provincia</label>
+            <select id="provinciaId" name="provinciaId" class="form-select">
+                <option value="0">Todo el país</option>
+                @foreach (var p in (SelectList)ViewBag.Provincias)
+                {
+                    <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                }
+            </select>
+        </div>
+        <button type="button" class="btn btn-outline-primary" id="btnUbicacion">
+            <i class="bi bi-crosshair"></i> Usar mi ubicación
+        </button>
+        <p class="form-text mb-0">Tu ubicación solo se usa para elegir la provincia. No la guardamos.</p>
+        <noscript><button type="submit" class="btn btn-primary">Ver</button></noscript>
+    </form>
+
+    @if (Model.PedidosDeAyuda.Count > 0)
+    {
+        <section class="mb-5">
+            <h2 class="mb-3">Urgencias @(Model.ProvinciaNombre != null ? $"en {Model.ProvinciaNombre}" : "en todo el país")</h2>
+            <div class="grilla-mascotas">
+                @foreach (var p in Model.PedidosDeAyuda)
+                {
+                    <partial name="_PublicacionCard" model="new PublicacionCardVM { Publicacion = p }" />
+                }
+            </div>
+        </section>
+    }
+
+    <section class="mb-5">
+        <h2 class="mb-3">Asociaciones @(Model.ProvinciaNombre != null ? $"de {Model.ProvinciaNombre}" : "de todo el país")</h2>
+        @if (Model.Asociaciones.Count == 0)
+        {
+            <div class="panel vacio">
+                <img src="~/img/isotipo.svg" alt="" />
+                <p>Todavía no hay asociaciones verificadas acá. Podés elegir otra provincia o ayudar a sostener Querencia para que lleguemos a más lugares.</p>
+                <a class="btn btn-outline-primary" asp-controller="Cuenta" asp-action="RegistroAsociacion">¿Conocés una? Que se registre</a>
+            </div>
+        }
+        else
+        {
+            <div class="grilla-donaciones">
+                @foreach (var a in Model.Asociaciones)
+                {
+                    <article class="panel asociacion-donar">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <img class="asociacion-logo" src="@(a.LogoRuta ?? Url.Content("~/img/isotipo.svg"))" alt="" />
+                            <div>
+                                <h3 class="h5 mb-0"><a asp-controller="Asociaciones" asp-action="Perfil" asp-route-id="@a.Id">@a.Nombre</a></h3>
+                                <small class="text-body-secondary">@a.Localidad.Lugar()</small>
+                            </div>
+                        </div>
+                        <partial name="_DatosDonacion" model="a" />
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="panel sostener" id="sostener">
+        <div class="row align-items-center gy-3">
+            <div class="col-md-8">
+                <h2 class="h3">Sostené Querencia</h2>
+                <p class="mb-0">
+                    Querencia es gratis para las familias y las asociaciones, y nunca va a vender animales ni cobrar por adoptar.
+                    El servidor, el dominio y el asistente se pagan con publicidad y con aportes de quienes quieren que siga.
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end d-flex flex-wrap gap-2 justify-content-md-end">
+                @if (donarQuerencia)
+                {
+                    @if (!string.IsNullOrWhiteSpace(cafecito))
+                    {
+                        <a class="btn btn-ocre" href="@cafecito" target="_blank" rel="noopener">Invitanos un cafecito</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(mercadoPago))
+                    {
+                        <a class="btn btn-primary" href="@mercadoPago" target="_blank" rel="noopener">Aportar con Mercado Pago</a>
+                    }
+                }
+                else
+                {
+                    <p class="small text-body-secondary mb-0">Pronto vas a poder aportar desde acá.</p>
+                }
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("btnUbicacion").addEventListener("click", (ev) => {
+            const btn = ev.currentTarget;
+            if (!navigator.geolocation) { Q.error("Tu navegador no permite compartir la ubicación. Elegí la provincia de la lista."); return; }
+            btn.disabled = true;
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const { latitude, longitude } = pos.coords;
+                const r = await Q.post(`/Ubicacion/Provincia?lat=${latitude.toFixed(5)}&lon=${longitude.toFixed(5)}`);
+                btn.disabled = false;
+                if (!r.ok) { Q.error(r.mensaje); return; }
+                sessionStorage.setItem("q-aviso", r.mensaje);
+                location.href = `/Donar?provinciaId=${r.extra.provinciaId}`;
+            }, () => {
+                btn.disabled = false;
+                Q.error("No pudimos obtener tu ubicación. Elegí la provincia de la lista.");
+            }, { timeout: 10000, maximumAge: 600000 });
+        });
+    </script>
+}

@@ -1,0 +1,75 @@
+@model RegistroVM
+@{
+    ViewData["Title"] = "Crear cuenta";
+}
+
+<div class="acceso">
+    <div class="acceso-arte" aria-hidden="true">
+        <div class="puerta-grande"><img src="~/img/isotipo-claro.svg" alt="" /></div>
+        <blockquote>Con una cuenta podés publicar, postularte y guardar favoritas.</blockquote>
+    </div>
+
+    <div class="acceso-form">
+        <div class="formulario-angosto w-100">
+            <h1 class="h2">Crear cuenta</h1>
+            <p class="text-body-secondary mb-4">¿Ya tenés una? <a asp-action="Login">Ingresá</a>. ¿Representás a una asociación protectora? <a asp-action="RegistroAsociacion">Registrala acá</a>.</p>
+
+            <form asp-action="Registro" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="NombreCompleto" class="form-label"></label>
+                    <input asp-for="NombreCompleto" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="NombreCompleto" class="field-validation-error"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email" />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Telefono" class="form-label"></label>
+                    <input asp-for="Telefono" class="form-control" autocomplete="tel" placeholder="2954 123456" />
+                    <span asp-validation-for="Telefono" class="field-validation-error"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="ProvinciaId" class="form-label"></label>
+                        <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select" data-localidades="#LocalidadId">
+                            <option value="">Elegí…</option>
+                        </select>
+                        <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="LocalidadId" class="form-label"></label>
+                        <select asp-for="LocalidadId" asp-items="@(ViewBag.Localidades as SelectList)" class="form-select">
+                            <option value="">Elegí…</option>
+                        </select>
+                        <span asp-validation-for="LocalidadId" class="field-validation-error"></span>
+                    </div>
+                </div>
+                <div class="form-text mb-3">Tu teléfono solo se muestra a la otra persona cuando una solicitud de adopción es aceptada.</div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <div class="form-text">Al menos 6 caracteres, con una minúscula y un número.</div>
+                    <span asp-validation-for="Password" class="field-validation-error"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="ConfirmarPassword" class="form-label"></label>
+                    <input asp-for="ConfirmarPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmarPassword" class="field-validation-error"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" data-testid="btn-crear-cuenta">Crear cuenta</button>
+                <p class="form-text text-center mt-3 mb-0">
+                    Al crear tu cuenta aceptás los <a asp-controller="Home" asp-action="Terminos" target="_blank">términos y condiciones</a>
+                    y la <a asp-controller="Home" asp-action="Privacidad" target="_blank">política de privacidad</a>.
+                </p>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

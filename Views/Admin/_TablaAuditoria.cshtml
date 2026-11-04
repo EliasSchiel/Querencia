@@ -1,0 +1,46 @@
+@model List<Auditoria>
+
+@if (Model.Count == 0)
+{
+    <p class="text-body-secondary mb-0">No hay movimientos registrados.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table tabla">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Acción</th>
+                    <th scope="col">Registro</th>
+                    <th scope="col">Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@a.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (a.Usuario != null)
+                            {
+                                <span>@a.Usuario.NombreCompleto</span><br />
+                                <small class="text-body-secondary">@a.Usuario.Email</small>
+                            }
+                            else
+                            {
+                                <span class="text-body-secondary">Sistema</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="estado @(a.Accion == "Alta" ? "estado-ok" : a.Accion == "Baja" ? "estado-alerta" : "estado-espera")">@a.Accion</span>
+                        </td>
+                        <td class="text-nowrap">@Extensiones.NombreEntidad(a.Entidad) #@a.EntidadId</td>
+                        <td class="detalle-auditoria">@a.Detalle</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

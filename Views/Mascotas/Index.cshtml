@@ -1,0 +1,90 @@
+@model List<Mascota>
+@{
+    ViewData["Title"] = "Mis mascotas";
+    var estadoAsociacion = ViewBag.EstadoAsociacion as EstadoAsociacion?;
+    var esAsociacion = User.IsInRole(Roles.Asociacion);
+}
+
+<div class="container">
+    <header class="encabezado-pagina encabezado-seccion">
+        <div>
+            <h1>Mis mascotas</h1>
+            <p>Cargá a tus mascotas una vez y publicalas para adopción cuando lo necesites.</p>
+        </div>
+        <a class="btn btn-ocre" asp-action="Crear" data-testid="btn-cargar-mascota"><i class="bi bi-plus-lg"></i> Cargar mascota</a>
+    </header>
+
+    @if (esAsociacion && estadoAsociacion != EstadoAsociacion.Verificada)
+    {
+        <div class="aviso-rechazo mb-4">
+            @(estadoAsociacion == EstadoAsociacion.Rechazada
+                ? "La verificación de tu asociación fue rechazada. Revisá el motivo en «Mi asociación»."
+                : "Tu asociación está en verificación. Podés cargar mascotas; vas a poder publicarlas cuando un administrador la apruebe.")
+            <a asp-controller="Asociaciones" asp-action="Mia">Ir a Mi asociación</a>
+        </div>
+    }
+
+    <div class="panel">
+        @if (Model.Count == 0)
+        {
+            <div class="vacio">
+                <img src="~/img/isotipo.svg" alt="" />
+                <p>Todavía no cargaste ninguna mascota. Empezá con su nombre, unas fotos y cómo es.</p>
+                <a class="btn btn-primary" asp-action="Crear">Cargar la primera</a>
+            </div>
+        }
+        else
+        {
+            foreach (var m in Model)
+            {
+                var actual = m.Publicaciones.OrderByDescending(p => p.CreadoEn).FirstOrDefault();
+                var activa = actual != null && Publicacion.EstadosActivos.Contains(actual.Estado);
+                <div class="fila-item" data-testid="fila-mascota" data-nombre="@m.Nombre">
+                    <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+                    <div>
+                        <h3>@m.Nombre</h3>
+                        <p class="mascota-datos mb-1">
+                            @(m.Raza!.Especie!.Nombre) @m.Raza.Nombre.ToLower(), @m.Sexo.Nombre().ToLower(), @m.EdadTexto().
+                            @(m.Fotos.Count == 0 ? "Sin fotos todavía." : m.Fotos.Count == 1 ? "1 foto." : $"{m.Fotos.Count} fotos.")
+                        </p>
+                        @if (actual != null)
+                        {
+                            <span class="@actual.Estado.CssClase()">@actual.Estado.Nombre()</span>
+                        }
+                    </div>
+                    <div class="acciones">
+                        @if (actual?.Estado == EstadoPublicacion.Adoptada)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Publicaciones" asp-action="Mias">Ver adopción</a>
+                        }
+                        else if (activa)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="Publicaciones" asp-action="Mias">Ver publicación</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-primary" asp-controller="Publicaciones" asp-action="Crear" asp-route-mascotaId="@m.Id" data-testid="btn-publicar">@(esAsociacion ? "Publicar" : "Publicar para adopción")</a>
+                        }
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Editar" asp-route-id="@m.Id">Editar</a>
+                        @if (esAsociacion)
+                        {
+                            <form asp-action="Duplicar" asp-route-id="@m.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-link-suave" title="Para cargar rápido a los hermanos de una camada">Duplicar</button>
+                            </form>
+                        }
+                        @if (m.Publicaciones.Count == 0)
+                        {
+                            <button type="button" class="btn btn-sm btn-link-suave"
+                                    data-accion="@Url.Action("Eliminar", new { id = m.Id })"
+                                    data-confirmar="¿Eliminar a @m.Nombre?"
+                                    data-texto="Se borran sus datos y sus fotos. No se puede deshacer."
+                                    data-boton="Eliminar" data-peligro="true" data-quitar=".fila-item">
+                                Eliminar
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>

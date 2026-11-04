@@ -1,0 +1,85 @@
+@model SolicitudFormVM
+@{
+    var p = Model.Publicacion!;
+    var m = p.Mascota!;
+    ViewData["Title"] = $"Adoptar a {m.Nombre}";
+}
+
+<div class="container">
+    <div class="row g-4 g-lg-5 pt-4">
+        <aside class="col-lg-4">
+            <div class="arco mb-3" style="max-width: 320px"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+            <h2 class="h3 mb-1">@m.Nombre</h2>
+            <p class="text-body-secondary">@(m.Raza!.Nombre), @m.EdadTexto(), en @p.Localidad.Lugar().</p>
+            @if (!string.IsNullOrWhiteSpace(p.Requisitos))
+            {
+                <div class="nota-requisitos">
+                    <h3 class="h6 fw-bold mb-1" style="font-family: var(--fuente-texto)">Lo que pide su familia actual</h3>
+                    <p class="mb-0 small" style="white-space: pre-line">@p.Requisitos</p>
+                </div>
+            }
+        </aside>
+
+        <div class="col-lg-8">
+            <h1>@p.LlamadoAccion(m.Nombre)</h1>
+            <p class="text-body-secondary mb-4">
+                @(m.Duenio?.NombreCorto ?? "Su familia actual") va a leer tus respuestas para decidir.
+                Si te elige, los dos van a ver el teléfono y el correo del otro.
+            </p>
+
+            <form asp-action="Crear" method="post" class="panel" novalidate>
+                <input type="hidden" asp-for="PublicacionId" />
+                <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="TipoVivienda" class="form-label"></label>
+                    <select asp-for="TipoVivienda" asp-items="Html.GetEnumSelectList<TipoVivienda>()" class="form-select" style="max-width: 320px">
+                        <option value="">Elegí…</option>
+                    </select>
+                    <span asp-validation-for="TipoVivienda" class="field-validation-error"></span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 mb-3">
+                    <div class="form-check">
+                        <input asp-for="TienePatio" class="form-check-input" />
+                        <label asp-for="TienePatio" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="TieneOtrasMascotas" class="form-check-input" />
+                        <label asp-for="TieneOtrasMascotas" class="form-check-label"></label>
+                    </div>
+                </div>
+
+                @if (p.Tipo == TipoPublicacion.Transito)
+                {
+                    <div class="mb-3">
+                        <label asp-for="TiempoTransito" class="form-label"></label>
+                        <input asp-for="TiempoTransito" class="form-control" placeholder="Ej.: dos meses, hasta fin de año" />
+                        <span asp-validation-for="TiempoTransito" class="field-validation-error"></span>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Experiencia" class="form-label"></label>
+                    <textarea asp-for="Experiencia" class="form-control" rows="2"
+                              placeholder="¿Tuviste mascotas antes? ¿Cuáles?"></textarea>
+                    <span asp-validation-for="Experiencia" class="field-validation-error"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Mensaje" class="form-label">Mensaje para @(m.Duenio?.NombreCorto ?? "su familia")</label>
+                    <textarea asp-for="Mensaje" class="form-control" rows="5"
+                              placeholder="Contá cómo es tu casa, tu rutina y por qué te gustaría recibir a @m.Nombre."></textarea>
+                    <span asp-validation-for="Mensaje" class="field-validation-error"></span>
+                </div>
+
+                <button type="submit" class="btn btn-ocre" data-testid="btn-enviar-solicitud">Enviar solicitud</button>
+                <a asp-controller="Publicaciones" asp-action="Detalle" asp-route-id="@p.Id" class="btn btn-outline-primary">Volver</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,39 @@
+@model AdopcionFormVM
+@{
+    var s = Model.Solicitud!;
+    var m = s.Publicacion!.Mascota!;
+    ViewData["Title"] = $"Registrar la entrega de {m.Nombre}";
+}
+
+<div class="container">
+    <header class="encabezado-pagina d-flex gap-3 align-items-center">
+        <div class="arco flex-shrink-0" style="width: 80px"><img src="@m.FotoUrl()" alt="" /></div>
+        <div>
+            <h1 class="mb-1">Entrega de @m.Nombre</h1>
+            <p class="mb-0">A @(s.Solicitante!.NombreCompleto). @(s.Publicacion.Tipo == TipoPublicacion.Transito ? "Al registrarla, la publicación queda como «En tránsito»; después podés publicarla para adopción." : "Al registrarla, la publicación queda como adoptada.")</p>
+        </div>
+    </header>
+
+    <form asp-action="Registrar" method="post" enctype="multipart/form-data" class="panel" style="max-width: 640px" novalidate>
+        <input type="hidden" asp-for="SolicitudId" />
+        <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="FechaEntrega" class="form-label"></label>
+            <input asp-for="FechaEntrega" type="date" class="form-control" style="max-width: 240px" />
+            <span asp-validation-for="FechaEntrega" class="field-validation-error"></span>
+        </div>
+        <div class="mb-4">
+            <label asp-for="Acta" class="form-label"></label>
+            <input asp-for="Acta" type="file" class="form-control" accept=".pdf,application/pdf" />
+            <div class="form-text">Recomendamos firmar un acta simple con los datos de los dos y el compromiso de cuidado. Hasta 10 MB.</div>
+            <span asp-validation-for="Acta" class="field-validation-error"></span>
+        </div>
+        <button type="submit" class="btn btn-ocre" data-testid="btn-registrar-adopcion">@(s.Publicacion.Tipo == TipoPublicacion.Transito ? "Registrar tránsito" : "Registrar adopción")</button>
+        <a asp-controller="Publicaciones" asp-action="Mias" class="btn btn-outline-primary">Volver</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

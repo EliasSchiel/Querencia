@@ -1,0 +1,29 @@
+@model Publicacion
+@* Estado de la rendición de una colecta cerrada, para la asociación (ficha y «Mis publicaciones»). *@
+@{
+    var c = Model.Comprobante;
+}
+@if (c == null)
+{
+    <div class="rendicion rendicion-pendiente">
+        <strong>Falta el comprobante.</strong>
+        Subí la factura o el comprobante de lo que pagaste con lo recaudado. Hasta que lo aprobemos,
+        esta colecta cuenta para el límite de @Publicacion.MaxColectasSinRendir sin rendir.
+        <div class="mt-2"><a class="btn btn-sm btn-ocre" asp-controller="Publicaciones" asp-action="Rendir" asp-route-id="@Model.Id" data-testid="btn-subir-comprobante">Subir comprobante</a></div>
+    </div>
+}
+else if (c.Estado == EstadoComprobante.EnRevision)
+{
+    <div class="rendicion">
+        <span class="@c.Estado.CssClase()" data-testid="estado-comprobante">Comprobante en revisión</span>
+        <span class="small ms-1">Lo enviaste el @((c.ModificadoEn ?? c.CreadoEn).ToString("dd/MM/yyyy")).</span>
+    </div>
+}
+else if (c.Estado == EstadoComprobante.Rechazado)
+{
+    <div class="rendicion rendicion-pendiente">
+        <span class="@c.Estado.CssClase()">Comprobante rechazado</span>
+        <div class="aviso-rechazo mt-2"><strong>Motivo:</strong> @c.MotivoRechazo</div>
+        <div class="mt-2"><a class="btn btn-sm btn-ocre" asp-controller="Publicaciones" asp-action="Rendir" asp-route-id="@Model.Id" data-testid="btn-subir-comprobante">Subir otro comprobante</a></div>
+    </div>
+}

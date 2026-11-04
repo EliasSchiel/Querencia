@@ -1,0 +1,17 @@
+@model MascotaFormVM
+@{
+    ViewData["Title"] = $"Editar a {Model.Nombre}";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Editar a @Model.Nombre</h1>
+        <p>Los cambios se ven enseguida en su publicación, si tiene una.</p>
+    </header>
+    <partial name="_Form" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_FormScripts" />
+}

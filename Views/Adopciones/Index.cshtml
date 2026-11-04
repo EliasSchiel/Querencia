@@ -1,0 +1,45 @@
+@model List<Adopcion>
+@{
+    ViewData["Title"] = "Adopciones y tránsitos";
+    var uid = User.Id();
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Adopciones y tránsitos</h1>
+        <p>Las mascotas que recibiste y las que entregaste, con su seguimiento.</p>
+    </header>
+
+    <div class="panel">
+        @if (Model.Count == 0)
+        {
+            <div class="vacio">
+                <img src="~/img/isotipo.svg" alt="" />
+                <p>Cuando se concrete una adopción en la que participes, la vas a ver acá.</p>
+            </div>
+        }
+        @foreach (var a in Model)
+        {
+            var s = a.Solicitud!;
+            var m = s.Publicacion!.Mascota!;
+            var adopte = s.SolicitanteId == uid;
+            <div class="fila-item">
+                <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+                <div>
+                    <h3>@m.Nombre @if (a.EsTransito) { <span class="tipo tipo-transito tipo-en-linea">Tránsito</span> }</h3>
+                    <p class="mascota-datos mb-0">
+                        @(a.EsTransito
+                            ? (adopte ? $"Sos su tránsito desde el {a.FechaEntrega:dd/MM/yyyy}. Te la confió {m.Duenio?.NombreCorto}."
+                                      : $"Está en tránsito con {s.Solicitante?.NombreCorto} desde el {a.FechaEntrega:dd/MM/yyyy}.")
+                            : (adopte ? $"La adoptaste el {a.FechaEntrega:dd/MM/yyyy}. Te la dio {m.Duenio?.NombreCorto}."
+                                      : $"La diste en adopción el {a.FechaEntrega:dd/MM/yyyy} a {s.Solicitante?.NombreCorto}."))
+                        @(a.Seguimientos.Count == 0 ? "" : $" {a.Seguimientos.Count} novedades.")
+                    </p>
+                </div>
+                <div class="acciones">
+                    <a class="btn btn-sm btn-primary" asp-action="Detalle" asp-route-id="@a.Id">@(adopte ? "Contar novedades" : "Ver seguimiento")</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

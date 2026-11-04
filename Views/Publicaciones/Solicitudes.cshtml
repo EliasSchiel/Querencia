@@ -1,0 +1,91 @@
+@model Publicacion
+@{
+    var m = Model.Mascota!;
+    ViewData["Title"] = $"Solicitudes para {m.Nombre}";
+    var solicitudes = Model.Solicitudes
+        .OrderBy(s => s.Estado == EstadoSolicitud.Aceptada ? 0 : s.Estado == EstadoSolicitud.Pendiente ? 1 : 2)
+        .ThenBy(s => s.CreadoEn)
+        .ToList();
+    var puedeElegir = Model.Estado == EstadoPublicacion.Publicada;
+}
+
+<div class="container">
+    <header class="encabezado-pagina d-flex gap-3 align-items-center">
+        <div class="arco flex-shrink-0" style="width: 80px"><img src="@m.FotoUrl()" alt="" /></div>
+        <div>
+            <h1 class="mb-1">Solicitudes para @m.Nombre</h1>
+            <span class="@Model.Estado.CssClase()">@Model.Estado.Nombre()</span>
+        </div>
+    </header>
+
+    @if (puedeElegir && solicitudes.Any(s => s.Estado == EstadoSolicitud.Pendiente))
+    {
+        <p class="text-body-secondary">Leé con calma a cada persona. Cuando elijas a una, las demás solicitudes se cierran y ambos ven el contacto del otro.</p>
+    }
+
+    @if (solicitudes.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>Todavía no llegaron solicitudes. Compartí el enlace de la publicación para que más gente conozca a @m.Nombre.</p>
+            <a class="btn btn-outline-primary" asp-action="Detalle" asp-route-id="@Model.Id">Ver publicación</a>
+        </div>
+    }
+
+    @foreach (var s in solicitudes)
+    {
+        var u = s.Solicitante!;
+        <article data-testid="tarjeta-solicitud" class="solicitud @(s.Estado == EstadoSolicitud.Aceptada ? "elegida" : "")">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <h2 class="h4 mb-0">@u.NombreCompleto</h2>
+                    <small class="text-body-secondary">@(u.Localidad != null ? u.Localidad.Lugar() : "Sin localidad"). Se postuló el @s.CreadoEn.ToString("dd/MM/yyyy").</small>
+                </div>
+                <span class="@s.Estado.CssClase()">@s.Estado.Nombre()</span>
+            </div>
+
+            <div class="respuestas">
+                <span>Vive en @s.TipoVivienda.Nombre().ToLower()</span>
+                <span>@(s.TienePatio ? "Tiene patio" : "Sin patio")</span>
+                <span>@(s.TieneOtrasMascotas ? "Tiene otras mascotas" : "No tiene otras mascotas")</span>
+                @if (!string.IsNullOrWhiteSpace(s.TiempoTransito))
+                {
+                    <span>Puede alojarlo: @s.TiempoTransito</span>
+                }
+            </div>
+
+            <p class="mb-2" style="white-space: pre-line">@s.Mensaje</p>
+            @if (!string.IsNullOrWhiteSpace(s.Experiencia))
+            {
+                <p class="small text-body-secondary mb-0"><strong>Experiencia:</strong> @s.Experiencia</p>
+            }
+
+            @if (s.Estado == EstadoSolicitud.Aceptada)
+            {
+                <div class="contacto">
+                    <strong>Contacto:</strong>
+                    <a href="tel:@u.PhoneNumber">@u.PhoneNumber</a>,
+                    <a href="mailto:@u.Email">@u.Email</a>
+                </div>
+                @if (s.Adopcion == null)
+                {
+                    <a class="btn btn-ocre mt-3" asp-controller="Adopciones" asp-action="Registrar" asp-route-solicitudId="@s.Id" data-testid="btn-registrar-entrega">Registrar la entrega</a>
+                }
+                else
+                {
+                    <a class="btn btn-outline-primary mt-3" asp-controller="Adopciones" asp-action="Detalle" asp-route-id="@s.Adopcion.Id">Ver adopción</a>
+                }
+            }
+            else if (puedeElegir && s.Estado == EstadoSolicitud.Pendiente)
+            {
+                <button type="button" class="btn btn-primary mt-3" data-testid="btn-elegir-solicitud"
+                        data-accion="@Url.Action("Aceptar", "Solicitudes", new { id = s.Id })"
+                        data-confirmar="@($"¿Elegir a {u.NombreCorto} {(Model.Tipo == TipoPublicacion.Transito ? "como tránsito de" : "para adoptar a")} {m.Nombre}?")"
+                        data-texto="Las demás solicitudes se cierran y van a poder ver el teléfono y el correo del otro para coordinar."
+                        data-boton="Sí, elegir">
+                    Elegir a @u.NombreCorto
+                </button>
+            }
+        </article>
+    }
+</div>

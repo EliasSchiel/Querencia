@@ -1,0 +1,126 @@
+@model FiltroPublicacionesVM
+@{
+    ViewData["Title"] = "Mascotas en adopción";
+    ViewData["Descripcion"] = "Perros, gatos y otras mascotas que buscan familia, tránsito o ayuda en toda la Argentina.";
+    var hayFiltros = Model.Tipo.HasValue || Model.ProvinciaId.HasValue || Model.EspecieId.HasValue || Model.Tamanio.HasValue
+                     || Model.Sexo.HasValue || Model.LocalidadId.HasValue || !string.IsNullOrWhiteSpace(Model.Texto);
+    var resumen = (Model.Total == 1 ? "1 publicación" : $"{Model.Total} publicaciones")
+                  + (hayFiltros ? " con estos filtros." : " en todo el país.");
+    var tipos = new[] { (Valor: (TipoPublicacion?)null, Texto: "Todas") }
+        .Concat(Enum.GetValues<TipoPublicacion>().Select(t => (Valor: (TipoPublicacion?)t, Texto: t.Nombre())));
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Mascotas que buscan hogar</h1>
+        <p data-testid="resumen-resultados">@resumen</p>
+    </header>
+
+    <nav class="tipos-filtro mb-3" aria-label="Tipo de publicación">
+        @foreach (var t in tipos)
+        {
+            <a class="@(Model.Tipo == t.Valor ? "activo" : "")" asp-action="Index"
+               asp-route-Tipo="@((int?)t.Valor)"
+               asp-route-ProvinciaId="@Model.ProvinciaId"
+               asp-route-EspecieId="@Model.EspecieId"
+               aria-current="@(Model.Tipo == t.Valor ? "page" : null)"
+               data-testid="filtro-tipo-@(t.Valor?.ToString() ?? "Todas")">@t.Texto</a>
+        }
+    </nav>
+
+    <form method="get" asp-action="Index" class="panel mb-4" role="search">
+        @if (Model.Tipo.HasValue)
+        {
+            <input type="hidden" name="Tipo" value="@((int)Model.Tipo.Value)" />
+        }
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3 col-lg-2">
+                <label asp-for="Texto" class="form-label">Nombre o raza</label>
+                <input asp-for="Texto" class="form-control" placeholder="Ej.: caniche" />
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label asp-for="ProvinciaId" class="form-label">Provincia</label>
+                <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select" data-localidades="#LocalidadId">
+                    <option value="">Todo el país</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label asp-for="LocalidadId" class="form-label">Localidad</label>
+                <select asp-for="LocalidadId" asp-items="@(ViewBag.Localidades as SelectList)" class="form-select" data-vacio="Todas">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label asp-for="EspecieId" class="form-label">Especie</label>
+                <select asp-for="EspecieId" asp-items="@(ViewBag.Especies as SelectList)" class="form-select">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-1">
+                <label asp-for="Tamanio" class="form-label">Tamaño</label>
+                <select asp-for="Tamanio" asp-items="Html.GetEnumSelectList<Tamanio>()" class="form-select">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label asp-for="Sexo" class="form-label">Sexo</label>
+                <select asp-for="Sexo" asp-items="Html.GetEnumSelectList<Sexo>()" class="form-select">
+                    <option value="">Indistinto</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-1 d-grid">
+                <button type="submit" class="btn btn-primary" data-testid="btn-filtrar">Filtrar</button>
+            </div>
+        </div>
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="btn-link-suave d-inline-block mt-2">Quitar filtros</a>
+        }
+    </form>
+
+    @if (Model.Resultados.Count == 0)
+    {
+        <div class="panel vacio" data-testid="sin-resultados">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>No encontramos publicaciones con esos filtros. Probá ampliar la búsqueda a todo el país o preguntale al asistente qué hay disponible.</p>
+            <a asp-action="Index" class="btn btn-outline-primary">Ver todas</a>
+        </div>
+    }
+    else
+    {
+        <div class="grilla-mascotas" data-testid="grilla-resultados">
+            @for (var i = 0; i < Model.Resultados.Count; i++)
+            {
+                var p = Model.Resultados[i];
+                <partial name="_PublicacionCard" model="new PublicacionCardVM { Publicacion = p, EsFavorito = Model.Favoritos.Contains(p.Id), PuedeMarcarFavorito = p.Tipo != TipoPublicacion.PedidoAyuda }" />
+                if (i == 7)
+                {
+                    <div class="grilla-anuncio"><partial name="_Anuncio" model='"Listado"' /></div>
+                }
+            }
+        </div>
+
+        @if (Model.TotalPaginas > 1)
+        {
+            <nav class="paginacion mt-5" aria-label="Páginas">
+                <ul class="pagination justify-content-center">
+                    @for (var i = 1; i <= Model.TotalPaginas; i++)
+                    {
+                        <li class="page-item @(i == Model.Pagina ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-Pagina="@i"
+                               asp-route-Tipo="@((int?)Model.Tipo)"
+                               asp-route-ProvinciaId="@Model.ProvinciaId"
+                               asp-route-LocalidadId="@Model.LocalidadId"
+                               asp-route-EspecieId="@Model.EspecieId"
+                               asp-route-Tamanio="@((int?)Model.Tamanio)"
+                               asp-route-Sexo="@((int?)Model.Sexo)"
+                               asp-route-Texto="@Model.Texto"
+                               aria-current="@(i == Model.Pagina ? "page" : null)">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>

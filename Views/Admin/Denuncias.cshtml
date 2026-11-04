@@ -1,0 +1,70 @@
+@model List<DenunciasPublicacionVM>
+@{
+    ViewData["Title"] = "Denuncias";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Denuncias</h1>
+        <p>Publicaciones que la comunidad marcó como sospechosas. Si retirás una, quien publicó ve el motivo en «Mis publicaciones».</p>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>No hay denuncias sin revisar.</p>
+            <a class="btn btn-outline-primary" asp-action="Index">Volver al panel</a>
+        </div>
+    }
+
+    @foreach (var g in Model)
+    {
+        var p = g.Publicacion;
+        var m = p.Mascota!;
+        <article class="panel moderacion" data-testid="denuncia-item" data-nombre="@m.Nombre">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+                </div>
+                <div class="col-md-9">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <h2 class="h3 mb-1"><a asp-controller="Publicaciones" asp-action="Detalle" asp-route-id="@p.Id" target="_blank">@m.Nombre</a></h2>
+                        <span class="estado estado-alerta">@(g.Denuncias.Count == 1 ? "1 denuncia" : $"{g.Denuncias.Count} denuncias")</span>
+                    </div>
+                    <p class="mascota-datos">
+                        @p.Tipo.Nombre() en @p.Localidad.Lugar(). Publica @(m.Duenio?.NombreCompleto) (@(m.Duenio?.Email)).
+                        <span class="@p.Estado.CssClase()">@p.Estado.Nombre()</span>
+                    </p>
+                    <ul class="lista-denuncias">
+                        @foreach (var d in g.Denuncias)
+                        {
+                            <li>
+                                <strong>@d.Motivo.Nombre()</strong>
+                                <small class="text-body-secondary">· @(d.Denunciante?.NombreCompleto), @d.CreadoEn.ToString("dd/MM/yyyy HH:mm")</small>
+                                @if (!string.IsNullOrWhiteSpace(d.Detalle))
+                                {
+                                    <div style="white-space: pre-line">@d.Detalle</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-peligro" data-testid="btn-retirar-denunciada"
+                                data-motivo="@Url.Action("RetirarDenunciada", new { id = p.Id })"
+                                data-titulo="Retirar la publicación de @m.Nombre"
+                                data-etiqueta="Motivo (lo va a leer quien publicó)"
+                                data-ejemplo="Ej.: pidió dinero por la adopción, lo que no está permitido en Querencia."
+                                data-boton="Retirar"
+                                data-quitar=".moderacion">Retirar publicación</button>
+                        <button type="button" class="btn btn-outline-primary" data-testid="btn-descartar-denuncias"
+                                data-accion="@Url.Action("DescartarDenuncias", new { id = p.Id })"
+                                data-confirmar="¿Descartar las denuncias de @m.Nombre?"
+                                data-texto="La publicación sigue visible."
+                                data-boton="Descartar" data-quitar=".moderacion">Descartar</button>
+                    </div>
+                </div>
+            </div>
+        </article>
+    }
+</div>

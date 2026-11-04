@@ -1,0 +1,63 @@
+@model AsociacionPerfilVM
+@{
+    var a = Model.Asociacion;
+    ViewData["Title"] = a.Nombre;
+    ViewData["Descripcion"] = a.Descripcion.Length > 160 ? a.Descripcion[..160] + "…" : a.Descripcion;
+    if (!string.IsNullOrEmpty(a.LogoRuta)) ViewData["OgImagen"] = a.LogoRuta;
+}
+
+<div class="container">
+    <div class="row g-4 g-lg-5 pt-4">
+        <aside class="col-lg-4">
+            <div class="panel">
+                <img class="asociacion-logo grande mb-3" src="@(a.LogoRuta ?? Url.Content("~/img/isotipo.svg"))" alt="Logo de @a.Nombre" />
+                <h1 class="h2 mb-1">@a.Nombre</h1>
+                @if (a.EstaVerificada)
+                {
+                    <p class="mascota-asociacion mb-2"><i class="bi bi-patch-check-fill"></i> Asociación verificada</p>
+                }
+                else
+                {
+                    <span class="@a.Estado.CssClase() mb-2">@a.Estado.Nombre()</span>
+                }
+                <p class="text-body-secondary mb-3"><i class="bi bi-geo-alt"></i> @a.Localidad.Lugar()</p>
+                <p style="white-space: pre-line">@a.Descripcion</p>
+
+                <ul class="list-unstyled small mb-0 contacto-lista">
+                    <li><i class="bi bi-envelope"></i> <a href="mailto:@a.EmailContacto">@a.EmailContacto</a></li>
+                    <li><i class="bi bi-telephone"></i> <a href="tel:@a.Telefono">@a.Telefono</a></li>
+                    @if (!string.IsNullOrWhiteSpace(a.Instagram))
+                    {
+                        <li><i class="bi bi-instagram"></i> <a href="https://www.instagram.com/@a.Instagram" target="_blank" rel="noopener nofollow">@("@" + a.Instagram)</a></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.SitioWeb))
+                    {
+                        <li><i class="bi bi-globe"></i> <a href="@a.SitioWeb" target="_blank" rel="noopener nofollow">Sitio web</a></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="panel" id="donar">
+                <h2 class="h4">Doná a @a.Nombre</h2>
+                <partial name="_DatosDonacion" model="a" />
+            </div>
+        </aside>
+
+        <div class="col-lg-8">
+            <h2>Sus publicaciones</h2>
+            @if (Model.Publicaciones.Count == 0)
+            {
+                <p class="text-body-secondary">No tiene publicaciones activas en este momento.</p>
+            }
+            else
+            {
+                <div class="grilla-mascotas">
+                    @foreach (var p in Model.Publicaciones)
+                    {
+                        <partial name="_PublicacionCard" model="new PublicacionCardVM { Publicacion = p }" />
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

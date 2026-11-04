@@ -1,0 +1,25 @@
+@model Localidad
+
+<form asp-action="GuardarLocalidad" method="post" data-ajax novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title h4">@(Model.Id == 0 ? "Nueva localidad" : "Editar localidad")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" asp-for="Id" />
+        <div class="mb-3">
+            <label asp-for="Nombre" class="form-label"></label>
+            <input asp-for="Nombre" class="form-control" />
+            <span asp-validation-for="Nombre" class="field-validation-error"></span>
+        </div>
+        <label asp-for="ProvinciaId" class="form-label"></label>
+        <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select">
+            <option value="">Elegí…</option>
+        </select>
+        <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+    </div>
+</form>

@@ -1,0 +1,32 @@
+@model DenunciaVM
+
+<form asp-controller="Publicaciones" asp-action="Denunciar" method="post" data-ajax novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title h4">Denunciar la publicación de @Model.MascotaNombre</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" asp-for="PublicacionId" />
+        <input type="hidden" asp-for="MascotaNombre" />
+        <p class="text-body-secondary small">Un administrador revisa cada denuncia. Quien publicó no ve quién la hizo.</p>
+        <fieldset class="mb-3">
+            <legend class="form-label">@Html.DisplayNameFor(x => x.Motivo)</legend>
+            @foreach (var motivo in Enum.GetValues<MotivoDenuncia>())
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="Motivo" id="motivo-@motivo" value="@motivo" checked="@(Model.Motivo == motivo)" />
+                    <label class="form-check-label" for="motivo-@motivo">@motivo.Nombre()</label>
+                </div>
+            }
+            <span asp-validation-for="Motivo" class="field-validation-error"></span>
+        </fieldset>
+        <label asp-for="Detalle" class="form-label"></label>
+        <textarea asp-for="Detalle" class="form-control" rows="3" maxlength="1000"
+                  placeholder="Ej.: en el teléfono me pidieron dinero por el cachorro."></textarea>
+        <span asp-validation-for="Detalle" class="field-validation-error"></span>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-peligro" data-testid="btn-enviar-denuncia">Enviar denuncia</button>
+    </div>
+</form>

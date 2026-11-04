@@ -1,0 +1,21 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Configuración con datos sensibles (cadena de conexión, claves, contraseñas)
+appsettings.Production.json
+appsettings.*.local.json
+
+# Archivos que suben los usuarios y claves de cifrado
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+App_Data/
+
+# Perfiles de publicación (usuario del hosting y contraseña de Web Deploy)
+Properties/PublishProfiles/
+*.PublishSettings
+
+# Respaldos locales
+*.antes

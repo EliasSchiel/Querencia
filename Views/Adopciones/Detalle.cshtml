@@ -1,0 +1,82 @@
+@model AdopcionDetalleVM
+@{
+    var a = Model.Adopcion;
+    var s = a.Solicitud!;
+    var m = s.Publicacion!.Mascota!;
+    ViewData["Title"] = $"Adopción de {m.Nombre}";
+    var seguimientos = a.Seguimientos.OrderByDescending(x => x.Fecha).ToList();
+}
+
+<div class="container">
+    <div class="row g-4 g-lg-5 pt-4">
+        <aside class="col-lg-4">
+            <div class="arco mb-3" style="max-width: 320px"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+            <h1 class="h2" data-testid="adopcion-titulo">@m.Nombre @(a.EsTransito ? "en tránsito" : "en su nueva casa")</h1>
+            <span class="estado estado-hogar mb-3">@(a.EsTransito ? "En tránsito desde el" : "Adoptada el") @a.FechaEntrega.ToString("dd/MM/yyyy")</span>
+            <dl class="mt-3">
+                <dt class="text-body-secondary fw-normal">@(a.EsTransito ? "La confió" : "La dio en adopción")</dt>
+                <dd>@(m.Duenio?.NombreCompleto)</dd>
+                <dt class="text-body-secondary fw-normal">@(a.EsTransito ? "La cuida" : "La adoptó")</dt>
+                <dd>@(s.Solicitante?.NombreCompleto)</dd>
+            </dl>
+            @if (!string.IsNullOrEmpty(a.ActaPdfRuta))
+            {
+                <a class="btn btn-outline-primary" asp-action="Acta" asp-route-id="@a.Id" target="_blank" rel="noopener">
+                    <i class="bi bi-file-earmark-pdf"></i> Ver acta
+                </a>
+            }
+        </aside>
+
+        <div class="col-lg-8">
+            <h2>Seguimiento</h2>
+            <p class="text-body-secondary">
+                @(Model.EsAdoptante
+                    ? $"Contale a {m.Duenio?.NombreCorto} cómo se va adaptando {m.Nombre}. Una foto de vez en cuando vale mucho."
+                    : $"Acá vas a ver las novedades que comparta {s.Solicitante?.NombreCorto}.")
+            </p>
+
+            @if (Model.EsAdoptante)
+            {
+                <form asp-action="AgregarSeguimiento" method="post" enctype="multipart/form-data" class="panel mb-4" novalidate>
+                    <input type="hidden" asp-for="NuevoSeguimiento.AdopcionId" />
+                    <div class="mb-3">
+                        <label asp-for="NuevoSeguimiento.Comentario" class="form-label"></label>
+                        <textarea asp-for="NuevoSeguimiento.Comentario" class="form-control" rows="3"
+                                  placeholder="¿Cómo duerme, qué come, con quién se hizo amigo/a?"></textarea>
+                        <span asp-validation-for="NuevoSeguimiento.Comentario" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NuevoSeguimiento.Foto" class="form-label"></label>
+                        <input asp-for="NuevoSeguimiento.Foto" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Compartir novedad</button>
+                </form>
+            }
+
+            @if (seguimientos.Count == 0)
+            {
+                <p class="text-body-secondary">Todavía no hay novedades.</p>
+            }
+            else
+            {
+                <ul class="linea-tiempo">
+                    @foreach (var n in seguimientos)
+                    {
+                        <li>
+                            <strong>@n.Fecha.ToString("d 'de' MMMM 'de' yyyy")</strong>
+                            <p class="mb-0" style="white-space: pre-line">@n.Comentario</p>
+                            @if (!string.IsNullOrEmpty(n.FotoRuta))
+                            {
+                                <img src="@n.FotoRuta" alt="Foto de @m.Nombre el @n.Fecha.ToString("dd/MM")" loading="lazy" />
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

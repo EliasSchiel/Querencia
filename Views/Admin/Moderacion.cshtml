@@ -1,0 +1,71 @@
+@model List<Publicacion>
+@{
+    ViewData["Title"] = "Publicaciones por revisar";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Publicaciones por revisar</h1>
+        <p>Revisá que las fotos y los datos sean reales y que no se trate de una venta. Si rechazás, explicá qué corregir.</p>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>No hay publicaciones esperando revisión.</p>
+            <a class="btn btn-outline-primary" asp-action="Index">Volver al panel</a>
+        </div>
+    }
+
+    @foreach (var p in Model)
+    {
+        var m = p.Mascota!;
+        <article class="panel moderacion" data-testid="moderacion-item" data-nombre="@m.Nombre">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+                    @if (m.Fotos.Count > 1)
+                    {
+                        <p class="small text-body-secondary mt-2 mb-0">@m.Fotos.Count fotos en total</p>
+                    }
+                    else if (m.Fotos.Count == 0)
+                    {
+                        <p class="small mt-2 mb-0" style="color:#9B2C1F">Sin fotos</p>
+                    }
+                </div>
+                <div class="col-md-9">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <h2 class="h3 mb-1">@m.Nombre</h2>
+                        <small class="text-body-secondary">Enviada el @p.CreadoEn.ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
+                    <p class="mascota-datos">
+                        @(m.Raza!.Especie!.Nombre) @m.Raza.Nombre.ToLower(), @m.Sexo.Nombre().ToLower(), @m.Tamanio.Nombre().ToLower(), @m.EdadTexto().
+                        En @p.Localidad.Lugar(). Publica @(m.Duenio?.NombreCompleto) (@(m.Duenio?.Email)).
+                    </p>
+                    <p style="white-space: pre-line">@(m.Descripcion ?? "Sin descripción.")</p>
+                    @if (!string.IsNullOrWhiteSpace(p.Requisitos))
+                    {
+                        <p class="small"><strong>Requisitos:</strong> @p.Requisitos</p>
+                    }
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-primary" data-testid="btn-aprobar"
+                                data-accion="@Url.Action("Aprobar", new { id = p.Id })"
+                                data-confirmar="¿Publicar a @m.Nombre?"
+                                data-texto="Va a quedar visible para todos."
+                                data-boton="Publicar"
+                                data-quitar=".moderacion">
+                            Aprobar
+                        </button>
+                        <button type="button" class="btn btn-outline-primary"
+                                data-motivo="@Url.Action("Rechazar", new { id = p.Id })"
+                                data-titulo="Rechazar a @m.Nombre"
+                                data-etiqueta="Motivo (lo va a leer quien publicó)"
+                                data-ejemplo="Ej.: las fotos no muestran al animal, o la descripción sugiere una venta."
+                                data-quitar=".moderacion">Rechazar</button>
+                    </div>
+                </div>
+            </div>
+        </article>
+    }
+</div>

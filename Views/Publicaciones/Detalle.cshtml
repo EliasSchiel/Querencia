@@ -1,0 +1,303 @@
+@model Publicacion
+@{
+    var m = Model.Mascota!;
+    var raza = m.Raza!;
+    ViewData["Title"] = m.Nombre;
+    var esDuenio = (bool)ViewBag.EsDuenio;
+    var esFavorito = (bool)ViewBag.EsFavorito;
+    var miSolicitud = ViewBag.MiSolicitud as SolicitudAdopcion;
+    var pendientes = (int)ViewBag.SolicitudesPendientes;
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var fotos = m.Fotos.OrderByDescending(f => f.EsPrincipal).ThenBy(f => f.Id).ToList();
+    var o = m.Articulo();
+    var asociacion = m.AsociacionVerificada();
+    var esPedido = Model.Tipo == TipoPublicacion.PedidoAyuda;
+    var abierta = Model.Estado == EstadoPublicacion.Publicada;
+    var yaDenuncio = (bool)ViewBag.YaDenuncio;
+    var comprobante = Model.Comprobante;
+    var rendida = comprobante?.Estado == EstadoComprobante.Aprobado;
+
+    // Vista previa al compartir el enlace (WhatsApp, Facebook, etc.): ver _Layout.
+    ViewData["OgTitulo"] = Model.Tipo switch
+    {
+        TipoPublicacion.PedidoAyuda => $"Ayudá a {m.Nombre}",
+        TipoPublicacion.Transito => $"{m.Nombre} busca un hogar de tránsito en {Model.Localidad?.Nombre}",
+        _ => $"{m.Nombre} busca familia en {Model.Localidad?.Nombre}"
+    };
+    ViewData["Descripcion"] = esPedido
+        ? (Model.DetalleAyuda is { Length: > 150 } d ? d[..150] + "…" : Model.DetalleAyuda)
+        : $"{raza.Especie!.Nombre} {raza.Nombre.ToLower()}, {m.Sexo.Nombre().ToLower()}, {m.EdadTexto().ToLower()}. {Model.Localidad.Lugar()}. Adopción responsable y sin costo en Querencia.";
+    if (m.Fotos.Count > 0) ViewData["OgImagen"] = m.FotoUrl();
+    ViewData["OgImagenAlt"] = $"Foto de {m.Nombre}";
+}
+
+<div class="container">
+    <nav class="pt-4" aria-label="Ruta">
+        <a asp-action="Index" class="btn-link-suave"><i class="bi bi-arrow-left"></i> Todas las publicaciones</a>
+    </nav>
+
+    <div class="row g-4 g-lg-5 pt-3">
+        <div class="col-lg-6 ficha-galeria">
+            <div class="arco">
+                <img id="fotoGrande" src="@m.FotoUrl()" alt="Foto de @m.Nombre" />
+            </div>
+            @if (fotos.Count > 1)
+            {
+                <div class="miniaturas" role="group" aria-label="Más fotos">
+                    @for (var i = 0; i < fotos.Count; i++)
+                    {
+                        <button type="button" class="@(i == 0 ? "activa" : "")" data-foto="@fotos[i].Ruta" aria-label="Ver foto @(i + 1)">
+                            <img src="@fotos[i].Ruta" alt="" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-6">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                @if (Model.Tipo != TipoPublicacion.Adopcion)
+                {
+                    <span class="@Model.Tipo.CssClase() tipo-en-linea">@Model.Tipo.Nombre()</span>
+                }
+                @if (!abierta)
+                {
+                    <span class="@Model.Estado.CssClase()">@Model.Estado.Nombre()</span>
+                }
+            </div>
+            <div class="d-flex align-items-start justify-content-between gap-3">
+                <h1 class="mb-1" data-testid="ficha-nombre">@m.Nombre</h1>
+                @if (abierta && !esDuenio && !esPedido)
+                {
+                    <button type="button" class="btn-corazon fs-3" data-favorito="@Model.Id"
+                            data-login="@(autenticado ? null : Url.Action("Login", "Cuenta", new { returnUrl = Context.Request.Path }))"
+                            aria-pressed="@(esFavorito ? "true" : "false")"
+                            aria-label="@(esFavorito ? "Quitar de favoritas" : "Guardar en favoritas")">
+                        <i class="bi @(esFavorito ? "bi-heart-fill" : "bi-heart")"></i>
+                    </button>
+                }
+            </div>
+            <p class="text-body-secondary fs-5 mb-0" data-testid="ficha-ubicacion">
+                <i class="bi bi-geo-alt"></i> @Model.Localidad.Lugar()
+            </p>
+
+            @if (esPedido)
+            {
+                <div class="pedido-ayuda my-4" data-testid="panel-colecta">
+                    <p class="fs-5 mb-3" style="white-space: pre-line">@Model.DetalleAyuda</p>
+                    @if (Model.MontoObjetivo.HasValue)
+                    {
+                        <div class="progreso progreso-grande" role="progressbar" aria-valuenow="@Model.PorcentajeRecaudado" aria-valuemin="0" aria-valuemax="100" aria-label="Recaudado">
+                            <span style="width: @(Model.PorcentajeRecaudado)%"></span>
+                        </div>
+                        <p class="mb-1">
+                            <strong>@((Model.MontoRecaudado ?? 0).Pesos())</strong> de @(Model.MontoObjetivo.Value.Pesos()) (@Model.PorcentajeRecaudado %)
+                        </p>
+                    }
+                    @if (Model.FechaLimite.HasValue)
+                    {
+                        <p class="small text-body-secondary mb-0">Lo necesitan antes del @Model.FechaLimite.Value.ToString("d 'de' MMMM").</p>
+                    }
+                    <p class="small text-body-secondary mt-2 mb-0">El monto recaudado lo actualiza la asociación. Querencia no recibe ni maneja el dinero.</p>
+                </div>
+            }
+
+            <dl class="datos-ficha" data-testid="ficha-datos">
+                <div><dt>Especie</dt><dd>@(raza.Especie!.Nombre)</dd></div>
+                <div><dt>Raza</dt><dd>@raza.Nombre</dd></div>
+                <div><dt>Sexo</dt><dd>@m.Sexo.Nombre()</dd></div>
+                <div><dt>Edad</dt><dd>@m.EdadTexto()</dd></div>
+                <div><dt>Tamaño</dt><dd>@m.Tamanio.Nombre()</dd></div>
+                <div><dt>@($"Castrad{o}")</dt><dd>@(m.Castrado ? "Sí" : "No")</dd></div>
+                <div><dt>Vacunas</dt><dd>@(m.Vacunado ? "Al día" : "Pendientes")</dd></div>
+            </dl>
+
+            @if (!string.IsNullOrWhiteSpace(m.Descripcion))
+            {
+                <p class="fs-5" style="white-space: pre-line">@m.Descripcion</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Requisitos))
+            {
+                <div class="nota-requisitos my-4">
+                    <h2>@(Model.Tipo == TipoPublicacion.Transito ? "Qué necesita su tránsito" : "Lo que pide su familia actual")</h2>
+                    <p class="mb-0" style="white-space: pre-line">@Model.Requisitos</p>
+                </div>
+            }
+
+            <div class="mt-4">
+                @if (esDuenio)
+                {
+                    <div class="panel">
+                        <p class="mb-3">Esta es tu publicación.
+                            @if (abierta && Model.RecibeSolicitudes)
+                            {
+                                <span>@(pendientes == 1 ? "Tenés 1 solicitud para revisar." : pendientes > 1 ? $"Tenés {pendientes} solicitudes para revisar." : "Todavía no recibiste solicitudes.")</span>
+                            }
+                        </p>
+                        @if (esPedido && abierta)
+                        {
+                            <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                                <div>
+                                    <label for="montoRecaudado" class="form-label">Recaudado hasta ahora ($)</label>
+                                    <input id="montoRecaudado" type="number" min="0" step="1" class="form-control" value="@(Model.MontoRecaudado ?? 0)" style="max-width: 200px" />
+                                </div>
+                                <button type="button" class="btn btn-primary" id="btnRecaudado" data-id="@Model.Id">Actualizar</button>
+                            </div>
+                            <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id">Editar pedido</a>
+                            <button type="button" class="btn btn-link-suave ms-2"
+                                    data-accion="@Url.Action("Finalizar", new { id = Model.Id })"
+                                    data-confirmar="¿Cerrar el pedido de ayuda de @m.Nombre?"
+                                    data-texto="Deja de mostrarse en Doná. Hacelo cuando lleguen a la meta o ya no haga falta."
+                                    data-boton="Cerrar pedido">Cerrar pedido</button>
+                        }
+                        else if (esPedido && Model.DebeRendir)
+                        {
+                            <div class="mb-3">
+                                <partial name="_EstadoRendicion" model="Model" />
+                            </div>
+                        }
+                        else if (Model.RecibeSolicitudes)
+                        {
+                            <a class="btn btn-primary" asp-action="Solicitudes" asp-route-id="@Model.Id">Ver solicitudes</a>
+                        }
+                        <a class="btn btn-outline-primary" asp-controller="Mascotas" asp-action="Editar" asp-route-id="@m.Id">Editar datos de @m.Nombre</a>
+                    </div>
+                }
+                else if (esPedido)
+                {
+                    @if (abierta && asociacion != null)
+                    {
+                        <div class="panel">
+                            <h2 class="h4">Doná a @asociacion.Nombre</h2>
+                            <partial name="_DatosDonacion" model="asociacion" />
+                        </div>
+                    }
+                    else if (!abierta)
+                    {
+                        <p class="text-body-secondary">Este pedido de ayuda ya está cerrado. ¡Gracias a quienes colaboraron!</p>
+                        @if (rendida)
+                        {
+                            <div class="rendicion rendicion-ok" data-testid="rendicion-verificada">
+                                <p class="mb-1"><i class="bi bi-patch-check-fill"></i> <strong>Rendición verificada por Querencia</strong></p>
+                                <p class="mb-1" style="white-space: pre-line">@comprobante!.Descripcion</p>
+                                <p class="small mb-0">Comprobante por @comprobante.MontoRendido.Pesos(), revisado el @comprobante.FechaRevision?.ToString("dd/MM/yyyy").</p>
+                            </div>
+                        }
+                        else if ((Model.MontoRecaudado ?? 0) > 0)
+                        {
+                            <div class="rendicion">
+                                <i class="bi bi-hourglass-split"></i>
+                                @(comprobante?.Estado == EstadoComprobante.EnRevision
+                                    ? "La asociación presentó el comprobante de esta colecta y lo estamos revisando."
+                                    : "La asociación todavía no presentó el comprobante de esta colecta.")
+                            </div>
+                        }
+                    }
+                    @if (abierta && ViewBag.ColectasRendidas is int rendidas && ViewBag.ColectasSinRendir is int sinRendir && rendidas + sinRendir > 0)
+                    {
+                        <p class="small text-body-secondary mt-3 mb-0">
+                            <i class="bi bi-receipt"></i>
+                            Colectas anteriores de @(asociacion?.Nombre ?? "esta asociación"):
+                            @rendidas con comprobante verificado@(sinRendir > 0 ? $", {sinRendir} sin rendir todavía" : "").
+                        </p>
+                    }
+                }
+                else if (miSolicitud != null)
+                {
+                    <div class="panel">
+                        <p class="mb-2">Ya te postulaste para @m.Nombre.</p>
+                        <span class="@miSolicitud.Estado.CssClase()">@miSolicitud.Estado.Nombre()</span>
+                        <div class="mt-3"><a asp-controller="Solicitudes" asp-action="Index">Ir a mis solicitudes</a></div>
+                    </div>
+                }
+                else if (abierta)
+                {
+                    <a class="btn btn-ocre btn-lg" asp-controller="Solicitudes" asp-action="Crear" asp-route-publicacionId="@Model.Id" data-testid="btn-postularse">
+                        @Model.LlamadoAccion(m.Nombre)
+                    </a>
+                    @if (!autenticado)
+                    {
+                        <p class="form-text mt-2">Te vamos a pedir que ingreses o crees una cuenta gratuita.</p>
+                    }
+                }
+                else if (Model.Estado == EstadoPublicacion.EnProceso)
+                {
+                    <p class="text-body-secondary">@m.Nombre ya está en proceso con una familia.</p>
+                }
+                else if (Model.Estado == EstadoPublicacion.EnTransito)
+                {
+                    <p class="text-body-secondary">@m.Nombre ya consiguió tránsito. ¡Gracias!</p>
+                }
+                else if (Model.Estado == EstadoPublicacion.Adoptada)
+                {
+                    <p class="text-body-secondary">@m.Nombre ya encontró su querencia.</p>
+                }
+            </div>
+
+            @if (asociacion != null)
+            {
+                <a class="tarjeta-asociacion mt-4" asp-controller="Asociaciones" asp-action="Perfil" asp-route-id="@asociacion.Id">
+                    <img src="@(asociacion.LogoRuta ?? Url.Content("~/img/isotipo.svg"))" alt="" />
+                    <span>
+                        <small>Publica</small>
+                        <strong>@asociacion.Nombre <i class="bi bi-patch-check-fill" title="Asociación verificada"></i></strong>
+                    </span>
+                </a>
+            }
+            else
+            {
+                <p class="small text-body-secondary mt-4 mb-0">
+                    La cuida @(m.Duenio?.NombreCorto ?? "un usuario de Querencia").
+                    @if (Model.FechaPublicacion.HasValue)
+                    {
+                        <text>Publicado el @Model.FechaPublicacion.Value.ToString("d 'de' MMMM").</text>
+                    }
+                </p>
+            }
+
+            @if (!esDuenio && Model.Estado is EstadoPublicacion.Publicada or EstadoPublicacion.EnProceso)
+            {
+                <p class="small mt-3 mb-0">
+                    @if (yaDenuncio)
+                    {
+                        <span class="text-body-secondary" data-testid="aviso-ya-denuncio"><i class="bi bi-flag"></i> Ya denunciaste esta publicación. Gracias por avisar.</span>
+                    }
+                    else if (autenticado)
+                    {
+                        <button type="button" class="btn-link-suave enlace-denuncia" data-testid="btn-denunciar" data-modal="@Url.Action("FormDenuncia", new { id = Model.Id })">
+                            <i class="bi bi-flag"></i> Denunciar publicación
+                        </button>
+                    }
+                    else
+                    {
+                        <a class="btn-link-suave enlace-denuncia" data-testid="btn-denunciar" asp-controller="Cuenta" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">
+                            <i class="bi bi-flag"></i> Denunciar publicación
+                        </a>
+                    }
+                </p>
+            }
+
+            <div class="mt-4 espacio-anuncio"><partial name="_Anuncio" model='"Ficha"' /></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll("[data-foto]").forEach((b) => b.addEventListener("click", () => {
+            document.getElementById("fotoGrande").src = b.dataset.foto;
+            document.querySelectorAll("[data-foto]").forEach((x) => x.classList.toggle("activa", x === b));
+        }));
+
+        const btnRecaudado = document.getElementById("btnRecaudado");
+        btnRecaudado?.addEventListener("click", async () => {
+            const monto = parseInt(document.getElementById("montoRecaudado").value, 10);
+            if (isNaN(monto) || monto < 0) { Q.error("Ingresá un monto en pesos, sin centavos."); return; }
+            const r = await Q.post(`/Publicaciones/ActualizarRecaudado/${btnRecaudado.dataset.id}`, { monto });
+            if (!r.ok) { Q.error(r.mensaje); return; }
+            sessionStorage.setItem("q-aviso", r.mensaje);
+            location.reload();
+        });
+    </script>
+}

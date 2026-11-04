@@ -1,0 +1,49 @@
+@model PublicacionCardVM
+@{
+    var p = Model.Publicacion;
+    var m = p.Mascota!;
+    var asociacion = m.AsociacionVerificada();
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var login = Url.Action("Login", "Cuenta", new { returnUrl = Context.Request.Path + Context.Request.QueryString });
+}
+<article class="mascota" data-testid="tarjeta-publicacion" data-tipo="@p.Tipo">
+    <div class="arco">
+        <img src="@m.FotoUrl()" alt="Foto de @m.Nombre" loading="lazy" />
+        @if (p.Tipo != TipoPublicacion.Adopcion)
+        {
+            <span class="@p.Tipo.CssClase()">@p.Tipo.Nombre()</span>
+        }
+    </div>
+    <div class="mascota-nombre">
+        <h3><a asp-controller="Publicaciones" asp-action="Detalle" asp-route-id="@p.Id" data-testid="tarjeta-nombre">@m.Nombre</a></h3>
+        @if (Model.PuedeMarcarFavorito)
+        {
+            <button type="button" class="btn-corazon" data-favorito="@p.Id"
+                    data-login="@(autenticado ? null : login)"
+                    aria-pressed="@(Model.EsFavorito ? "true" : "false")"
+                    aria-label="@(Model.EsFavorito ? "Quitar de favoritas" : "Guardar en favoritas")">
+                <i class="bi @(Model.EsFavorito ? "bi-heart-fill" : "bi-heart")"></i>
+            </button>
+        }
+    </div>
+
+    @if (p.Tipo == TipoPublicacion.PedidoAyuda && p.MontoObjetivo.HasValue)
+    {
+        <div class="progreso" role="progressbar" aria-valuenow="@p.PorcentajeRecaudado" aria-valuemin="0" aria-valuemax="100"
+             aria-label="Recaudado">
+            <span style="width: @(p.PorcentajeRecaudado)%"></span>
+        </div>
+        <p class="mascota-datos">@((p.MontoRecaudado ?? 0).Pesos()) de @(p.MontoObjetivo.Value.Pesos())</p>
+    }
+    else
+    {
+        <p class="mascota-datos">
+            @(m.Raza!.Especie!.Nombre.ToLower()) @m.Raza.Nombre.ToLower(), @m.Sexo.Nombre().ToLower(), @m.EdadTexto()
+        </p>
+    }
+    <p class="mascota-datos"><i class="bi bi-geo-alt"></i> @p.Localidad.Lugar()</p>
+    @if (asociacion != null)
+    {
+        <p class="mascota-asociacion"><i class="bi bi-patch-check-fill"></i> @asociacion.Nombre</p>
+    }
+</article>

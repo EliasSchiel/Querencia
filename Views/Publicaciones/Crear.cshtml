@@ -1,0 +1,37 @@
+@model PublicacionFormVM
+@{
+    ViewData["Title"] = $"Publicar a {Model.MascotaNombre}";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Publicar a @Model.MascotaNombre</h1>
+        @if (Model.EsAsociacion)
+        {
+            <p>Tu asociación está verificada: la publicación se ve apenas la guardes.</p>
+        }
+        else
+        {
+            <p>Un administrador revisa la publicación antes de que se vea; suele tardar uno o dos días.</p>
+        }
+    </header>
+
+    <div class="panel" style="max-width: 720px">
+        @if (ViewBag.SinFotos == true)
+        {
+            <div class="aviso-rechazo mb-4">
+                @Model.MascotaNombre todavía no tiene fotos. Las publicaciones con fotos reciben muchas más solicitudes:
+                <a asp-controller="Mascotas" asp-action="Editar" asp-route-id="@Model.MascotaId">agregalas antes</a>.
+            </div>
+        }
+        <form asp-action="Crear" method="post" novalidate>
+            <partial name="_FormPublicacion" model="Model" />
+            <button type="submit" class="btn btn-primary" data-testid="btn-enviar-publicacion">@(Model.EsAsociacion ? "Publicar" : "Enviar a revisión")</button>
+            <a asp-controller="Mascotas" asp-action="Index" class="btn btn-outline-primary">Cancelar</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

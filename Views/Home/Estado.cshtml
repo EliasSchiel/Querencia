@@ -1,0 +1,33 @@
+@{
+    var codigo = (int)ViewBag.Codigo;
+    ViewData["Title"] = codigo switch { 404 => "Página no encontrada", 429 => "Esperá un momento", _ => "Error" };
+}
+<div class="container">
+    <div class="vacio">
+        <img src="~/img/isotipo.svg" alt="" />
+        @if (codigo == 404)
+        {
+            <h1 class="h2" data-testid="titulo-error">Esta página no existe</h1>
+            <p>Puede que la publicación se haya retirado o que el enlace esté mal escrito.</p>
+            <a class="btn btn-primary" asp-controller="Publicaciones" asp-action="Index">Ver mascotas en adopción</a>
+        }
+        else if (codigo == 429)
+        {
+            <h1 class="h2">Fuiste muy rápido</h1>
+            <p>Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.</p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+        }
+        else if (codigo == 403)
+        {
+            <h1 class="h2">No tenés acceso a esta página</h1>
+            <p>Si creés que es un error, ingresá con otra cuenta.</p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+        }
+        else
+        {
+            <h1 class="h2">Algo salió mal (@codigo)</h1>
+            <p>Probá de nuevo en unos minutos.</p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+        }
+    </div>
+</div>

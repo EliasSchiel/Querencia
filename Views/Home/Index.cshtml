@@ -1,0 +1,190 @@
+@{
+    ViewData["Title"] = "Inicio";
+    var recientes = (List<Publicacion>)ViewBag.Recientes;
+    var especies = (List<Especie>)ViewBag.Especies;
+    var provincias = (List<Provincia>)ViewBag.Provincias;
+    var provinciaPreferida = ViewBag.ProvinciaPreferida as int?;
+    var pedidos = (List<Publicacion>)ViewBag.PedidosAyuda;
+    var cantidadAsociaciones = (int)ViewBag.Asociaciones;
+    var adoptadas = (int)ViewBag.Adoptadas;
+    var favoritos = new HashSet<int>();
+}
+
+<section class="portada" data-testid="portada">
+    <div class="container">
+        <div class="row align-items-center gy-5">
+            <div class="col-lg-6">
+                <h1>Un lugar donde quedarse.</h1>
+                <p class="bajada mb-4">
+                    Querencia conecta a personas interesadas con mascotas que buscan un nuevo hogar,
+                    Cada solicitud de adopción se revisa con atención y cariño para que cada encuentro sea seguro y duradero.
+                    
+                </p>
+
+                <form class="buscador" asp-controller="Publicaciones" asp-action="Index" method="get" role="search">
+                    <label class="visually-hidden" for="buscarEspecie">Especie</label>
+                    <select id="buscarEspecie" name="EspecieId" class="form-select">
+                        <option value="">Todas las especies</option>
+                        @foreach (var e in especies)
+                        {
+                            <option value="@e.Id">@e.Nombre</option>
+                        }
+                    </select>
+                    <label class="visually-hidden" for="buscarProvincia">Provincia</label>
+                    <select id="buscarProvincia" name="ProvinciaId" class="form-select">
+                        <option value="">Todo el país</option>
+                        @foreach (var pr in provincias)
+                        {
+                            <option value="@pr.Id" selected="@(pr.Id == provinciaPreferida)">@pr.Nombre</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                </form>
+
+                @if (adoptadas > 0)
+                {
+                    <p class="mt-3 text-body-secondary">
+                        @(adoptadas == 1 ? "Una mascota ya encontró" : $"{adoptadas} mascotas ya encontraron") su querencia acá.
+                    </p>
+                }
+            </div>
+
+            <div class="col-lg-6">
+                <div class="puertas" aria-label="Algunas mascotas que buscan hogar">
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        if (i < recientes.Count)
+                        {
+                            var p = recientes[i];
+                            <a class="arco" asp-controller="Publicaciones" asp-action="Detalle" asp-route-id="@p.Id">
+                                <img src="@(p.Mascota!.FotoUrl())" alt="@p.Mascota.Nombre" />
+                                <span class="nombre-puerta">@p.Mascota.Nombre</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="arco"><img src="~/img/sin-foto.svg" alt="" /></div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="seccion" data-testid="seccion-recientes">
+    <div class="container">
+        <div class="encabezado-seccion">
+            <h2>Buscan hogar ahora</h2>
+            <a class="btn btn-outline-primary" asp-controller="Publicaciones" asp-action="Index">Ver todas las mascotas</a>
+        </div>
+
+        @if (recientes.Count == 0)
+        {
+            <div class="vacio panel">
+                <img src="~/img/isotipo.svg" alt="" />
+                <p>Todavía no hay mascotas publicadas. Si tenés una que necesita hogar, podés ser la primera publicación.</p>
+                <a class="btn btn-ocre" asp-controller="Mascotas" asp-action="Crear">Cargar una mascota</a>
+            </div>
+        }
+        else
+        {
+            <div class="grilla-mascotas">
+                @foreach (var p in recientes)
+                {
+                    <partial name="_PublicacionCard" model="new PublicacionCardVM { Publicacion = p, EsFavorito = favoritos.Contains(p.Id) }" />
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@if (pedidos.Count > 0)
+{
+    <section class="seccion seccion-blanca">
+        <div class="container">
+            <div class="encabezado-seccion">
+                <div>
+                    <h2>Necesitan ayuda ahora</h2>
+                    <p class="text-body-secondary mb-0">Urgencias que publican asociaciones verificadas. Lo que dones va directo a ellas.</p>
+                </div>
+                <a class="btn btn-outline-primary" asp-controller="Donar" asp-action="Index">Ver cómo donar</a>
+            </div>
+            <div class="grilla-mascotas">
+                @foreach (var p in pedidos)
+                {
+                    <partial name="_PublicacionCard" model="new PublicacionCardVM { Publicacion = p }" />
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<div class="container espacio-anuncio"><partial name="_Anuncio" model='"Inicio"' /></div>
+
+<section class="seccion seccion-monte" id="como-funciona">
+    <div class="container">
+        <h2 class="mb-2">Cómo funciona</h2>
+        <p class="mb-5" style="color: rgba(245,246,240,.82)">Sin apuros y con las personas en el medio: así cuidamos que cada adopción dure.</p>
+        <ol class="pasos-camino">
+            <li>
+                <a class="paso-tarjeta" asp-controller="Mascotas" asp-action="Crear">
+                    <span class="paso-icono"><i class="bi bi-camera"></i></span>
+                    <h3>Se publica</h3>
+                    <p>Quien cuida a la mascota la carga con fotos y cuenta cómo es y qué familia busca.</p>
+                    <span class="paso-accion">Dar en adopción <i class="bi bi-arrow-right"></i></span>
+                </a>
+            </li>
+            <li>
+                <a class="paso-tarjeta" asp-controller="Asociaciones" asp-action="Index">
+                    <span class="paso-icono"><i class="bi bi-shield-check"></i></span>
+                    <h3>Se revisa</h3>
+                    <p>Revisamos cada publicación de particulares y verificamos a cada asociación antes de que publique.</p>
+                    <span class="paso-accion">Ver asociaciones verificadas <i class="bi bi-arrow-right"></i></span>
+                </a>
+            </li>
+            <li>
+                <a class="paso-tarjeta" asp-controller="Publicaciones" asp-action="Index">
+                    <span class="paso-icono"><i class="bi bi-pencil-square"></i></span>
+                    <h3>Te postulás</h3>
+                    <p>Completás un formulario corto sobre tu casa y tu rutina, y le escribís a su familia actual.</p>
+                    <span class="paso-accion">Buscar una mascota <i class="bi bi-arrow-right"></i></span>
+                </a>
+            </li>
+            <li>
+                <div class="paso-tarjeta paso-final">
+                    <span class="paso-icono"><i class="bi bi-house-heart"></i></span>
+                    <h3>Se conocen</h3>
+                    <p>Quien la cuida elige a la familia, se comparten los contactos y se coordina la entrega.</p>
+                    <span class="paso-accion">Y se forma una nueva familia</span>
+                </div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="seccion">
+    <div class="container">
+        <div class="invitaciones">
+            <a class="invitacion" asp-controller="Mascotas" asp-action="Crear">
+                <span class="invitacion-icono"><i class="bi bi-house-heart"></i></span>
+                <span class="invitacion-texto">
+                    <strong>¿Tenés una mascota que necesita hogar?</strong>
+                    <span>Publicar es gratis. Vos elegís a la familia: ves sus respuestas y le escribís antes de decidir.</span>
+                </span>
+                <span class="invitacion-flecha btn btn-ocre">Dar en adopción</span>
+            </a>
+            <a class="invitacion invitacion-asociacion" asp-controller="Cuenta" asp-action="RegistroAsociacion">
+                <span class="invitacion-icono"><i class="bi bi-patch-check"></i></span>
+                <span class="invitacion-texto">
+                    <strong>¿Sos parte de una asociación protectora?</strong>
+                    <span>
+                        @(cantidadAsociaciones == 1 ? "Ya hay una asociación verificada" : cantidadAsociaciones > 1 ? $"Ya hay {cantidadAsociaciones} asociaciones verificadas" : "Las asociaciones verificadas")
+                        publicando primeros hogares, tránsitos y urgencias, y recibiendo donaciones directas. Sin costo ni comisiones.
+                    </span>
+                </span>
+                <span class="invitacion-flecha btn btn-primary">Registrar una asociación</span>
+            </a>
+        </div>
+    </div>
+</section>

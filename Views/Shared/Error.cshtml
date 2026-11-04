@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Error";
+}
+<div class="container">
+    <div class="vacio">
+        <img src="~/img/isotipo.svg" alt="" />
+        <h1 class="h2">Algo salió mal</h1>
+        <p>Tuvimos un problema al procesar tu pedido. Probá de nuevo en unos minutos.</p>
+        @if (ViewBag.RequestId is string id)
+        {
+            <p class="small">Código para soporte: <code>@id</code></p>
+        }
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+    </div>
+</div>

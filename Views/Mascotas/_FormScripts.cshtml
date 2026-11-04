@@ -1,0 +1,62 @@
+<script>
+    (() => {
+        const especie = document.getElementById("selEspecie");
+        const raza = document.getElementById("selRaza");
+
+        // Combo dependiente: al cambiar la especie se cargan sus razas.
+        especie.addEventListener("change", async () => {
+            raza.innerHTML = '<option value="">Cargando…</option>';
+            if (!especie.value) {
+                raza.innerHTML = '<option value="">Primero elegí la especie</option>';
+                return;
+            }
+            const r = await fetch(`/Mascotas/Razas?especieId=${encodeURIComponent(especie.value)}`);
+            const razas = await r.json();
+            raza.innerHTML = '<option value="">Elegí…</option>';
+            razas.forEach(x => raza.add(new Option(x.nombre, x.id)));
+        });
+
+        // Módulo IA (opción B): redacta la descripción con los datos del formulario.
+        const boton = document.getElementById("btnRedactar");
+        const desc = document.getElementById("Descripcion");
+        boton.addEventListener("click", async () => {
+            const val = (id) => document.getElementById(id)?.value || null;
+            const datos = {
+                nombre: val("Nombre"),
+                razaId: raza.value ? Number(raza.value) : null,
+                sexo: val("Sexo") !== null ? Number(val("Sexo")) : null,
+                tamanio: val("Tamanio") !== null ? Number(val("Tamanio")) : null,
+                fechaNacAprox: val("FechaNacAprox"),
+                castrado: document.getElementById("Castrado").checked,
+                vacunado: document.getElementById("Vacunado").checked,
+                notas: desc.value
+            };
+
+            if (desc.value.trim().length > 200) {
+                const ok = await Q.confirmar({
+                    titulo: "¿Reemplazar el texto actual?",
+                    texto: "La IA va a usar lo que escribiste como base y lo va a reescribir.",
+                    boton: "Reescribir"
+                });
+                if (!ok) return;
+            }
+
+            const original = boton.innerHTML;
+            boton.disabled = true;
+            boton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Escribiendo…';
+            try {
+                const r = await Q.post("/Asistente/Descripcion", datos);
+                if (r.ok) {
+                    desc.value = r.mensaje;
+                    desc.focus();
+                    Q.aviso("Listo. Revisalo y cambiá lo que quieras antes de guardar.");
+                } else {
+                    Q.error(r.mensaje);
+                }
+            } finally {
+                boton.disabled = false;
+                boton.innerHTML = original;
+            }
+        });
+    })();
+</script>

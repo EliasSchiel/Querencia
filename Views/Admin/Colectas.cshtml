@@ -1,0 +1,92 @@
+@model List<ComprobanteColecta>
+@{
+    ViewData["Title"] = "Colectas para corroborar";
+    var enRevision = Model.Where(c => c.Estado == EstadoComprobante.EnRevision).ToList();
+    var revisados = Model.Where(c => c.Estado != EstadoComprobante.EnRevision).ToList();
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Colectas para corroborar</h1>
+        <p>
+            Cada asociación puede tener hasta @Publicacion.MaxColectasSinRendir colectas sin comprobante aprobado.
+            Revisá que el comprobante corresponda al animal y al gasto, y que el monto sea razonable para lo recaudado.
+        </p>
+    </header>
+
+    @if (enRevision.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>No hay comprobantes esperando revisión.</p>
+            <a class="btn btn-outline-primary" asp-action="Index">Volver al panel</a>
+        </div>
+    }
+
+    @foreach (var c in enRevision)
+    {
+        var p = c.Publicacion!;
+        var m = p.Mascota!;
+        <article class="panel moderacion" data-testid="comprobante-item" data-nombre="@m.Nombre">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
+                </div>
+                <div class="col-md-9">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <h2 class="h3 mb-1">Colecta de @m.Nombre</h2>
+                        <small class="text-body-secondary">Enviado el @((c.ModificadoEn ?? c.CreadoEn).ToString("dd/MM/yyyy HH:mm"))</small>
+                    </div>
+                    <p class="mascota-datos">
+                        @(m.Duenio?.Asociacion?.Nombre ?? m.Duenio?.NombreCompleto).
+                        Pidió @(p.MontoObjetivo?.Pesos() ?? "—"), informó recaudado @((p.MontoRecaudado ?? 0).Pesos()),
+                        rinde <strong>@c.MontoRendido.Pesos()</strong>.
+                    </p>
+                    <p class="small mb-1"><strong>Para qué era:</strong> @p.DetalleAyuda</p>
+                    <p style="white-space: pre-line"><strong>En qué se usó:</strong> @c.Descripcion</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a class="btn btn-outline-primary" asp-controller="Publicaciones" asp-action="Comprobante" asp-route-id="@p.Id" target="_blank" rel="noopener">
+                            <i class="bi bi-receipt"></i> Ver comprobante
+                        </a>
+                        <button type="button" class="btn btn-primary" data-testid="btn-aprobar-comprobante"
+                                data-accion="@Url.Action("AprobarComprobante", new { id = c.Id })"
+                                data-confirmar="¿Aprobar la rendición de @m.Nombre?"
+                                data-texto="La ficha va a mostrar «Rendición verificada» y se libera el lugar para otra colecta."
+                                data-boton="Aprobar" data-quitar=".moderacion">Aprobar</button>
+                        <button type="button" class="btn btn-outline-primary"
+                                data-motivo="@Url.Action("RechazarComprobante", new { id = c.Id })"
+                                data-titulo="Rechazar el comprobante de @m.Nombre"
+                                data-etiqueta="Motivo (lo va a leer la asociación)"
+                                data-ejemplo="Ej.: la factura no muestra el nombre del animal o el monto no coincide."
+                                data-quitar=".moderacion">Rechazar</button>
+                    </div>
+                </div>
+            </div>
+        </article>
+    }
+
+    @if (revisados.Count > 0)
+    {
+        <div class="panel mt-4">
+            <h2 class="h4">Revisados en los últimos 30 días</h2>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Colecta</th><th>Asociación</th><th>Monto</th><th>Estado</th><th>Revisó</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in revisados)
+                        {
+                            var p = c.Publicacion!;
+                            <tr>
+                                <td><a asp-controller="Publicaciones" asp-action="Detalle" asp-route-id="@p.Id">@p.Mascota!.Nombre</a></td>
+                                <td>@(p.Mascota!.Duenio?.Asociacion?.Nombre ?? p.Mascota.Duenio?.NombreCompleto)</td>
+                                <td class="text-nowrap">@c.MontoRendido.Pesos()</td>
+                                <td><span class="@c.Estado.CssClase()">@c.Estado.Nombre()</span></td>
+                                <td class="small">@(c.RevisadoPor?.NombreCorto) · @c.FechaRevision?.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

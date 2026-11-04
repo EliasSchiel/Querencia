@@ -1,0 +1,19 @@
+@model string
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@*
+    
+*@
+@{
+    var cliente = Config["AdSense:ClientId"];
+    var slot = Config[$"AdSense:Slots:{Model}"];
+    var configurado = !string.IsNullOrWhiteSpace(cliente) && !string.IsNullOrWhiteSpace(slot);
+}
+@if (configurado)
+{
+    <aside class="anuncio" aria-label="Publicidad">
+        <span class="anuncio-etiqueta">Publicidad</span>
+        <ins class="adsbygoogle" style="display:block" data-ad-client="@cliente" data-ad-slot="@slot"
+             data-ad-format="auto" data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </aside>
+}

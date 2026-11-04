@@ -1,0 +1,46 @@
+@model Asociacion
+@* Datos para donar a una asociación. El dinero va directo a ella: Querencia solo los muestra. *@
+
+@if (!Model.TieneDatosDonacion)
+{
+    <p class="text-body-secondary small mb-0">Esta asociación todavía no cargó datos para recibir donaciones. Podés escribirles a @Model.EmailContacto.</p>
+}
+else
+{
+    <div class="donacion">
+        @if (!string.IsNullOrWhiteSpace(Model.AliasDonacion))
+        {
+            <div class="dato-copiable">
+                <span>Alias</span>
+                <strong>@Model.AliasDonacion</strong>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-copiar="@Model.AliasDonacion" aria-label="Copiar alias">Copiar</button>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.CbuCvu))
+        {
+            <div class="dato-copiable">
+                <span>CBU/CVU</span>
+                <strong class="text-break">@Model.CbuCvu</strong>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-copiar="@Model.CbuCvu" aria-label="Copiar CBU o CVU">Copiar</button>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.TitularCuenta))
+        {
+            <p class="small text-body-secondary mb-2">A nombre de @Model.TitularCuenta</p>
+        }
+        <div class="d-flex flex-wrap gap-2">
+            @if (!string.IsNullOrWhiteSpace(Model.LinkMercadoPago))
+            {
+                <a class="btn btn-sm btn-primary" href="@Model.LinkMercadoPago" target="_blank" rel="noopener nofollow">Donar con Mercado Pago</a>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.LinkCafecito))
+            {
+                <a class="btn btn-sm btn-ocre" href="@Model.LinkCafecito" target="_blank" rel="noopener nofollow">Invitar un cafecito</a>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.MensajeDonacion))
+        {
+            <p class="small mt-2 mb-0" style="white-space: pre-line">@Model.MensajeDonacion</p>
+        }
+    </div>
+}

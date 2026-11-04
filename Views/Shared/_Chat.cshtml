@@ -1,0 +1,31 @@
+<button type="button" class="chat-boton" id="chatAbrir" aria-controls="chatPanel" aria-expanded="false">
+    <img src="~/img/isotipo-claro.svg" alt="" />
+    <span>Preguntale a Querencia</span>
+</button>
+
+<section class="chat-panel" id="chatPanel" hidden aria-label="Asistente de Querencia">
+    <div class="chat-cabecera">
+        <img src="~/img/isotipo-claro.svg" alt="" width="34" height="34" />
+        <div>
+            <strong>Asistente de Querencia</strong>
+            <small>Te ayuda a encontrar compañía y a usar el sitio</small>
+        </div>
+        <button type="button" class="btn-close" id="chatCerrar" aria-label="Cerrar el asistente"></button>
+    </div>
+
+    <div class="chat-mensajes" id="chatMensajes" aria-live="polite">
+        <div class="burbuja asistente">¡Hola! Contame cómo es tu casa y tu rutina, y te digo qué mascotas publicadas podrían ir bien con vos. También respondo dudas sobre cómo adoptar o publicar.</div>
+    </div>
+
+    <div class="chat-sugerencias" id="chatSugerencias">
+        <button type="button">Vivo en departamento y trabajo afuera</button>
+        <button type="button">¿Cómo publico a mi perro?</button>
+        <button type="button">¿Qué pasa después de postularme?</button>
+    </div>
+
+    <form class="chat-form" id="chatForm" autocomplete="off">
+        <label for="chatTexto" class="visually-hidden">Tu pregunta</label>
+        <input type="text" id="chatTexto" class="form-control" maxlength="600" placeholder="Escribí tu pregunta…" required />
+        <button type="submit" class="btn btn-primary" aria-label="Enviar"><i class="bi bi-send"></i></button>
+    </form>
+</section>

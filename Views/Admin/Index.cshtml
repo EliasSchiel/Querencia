@@ -1,0 +1,47 @@
+@model PanelAdminVM
+@{
+    ViewData["Title"] = "Panel de administración";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Panel de administración</h1>
+        <p>Lo que está pasando hoy en Querencia.</p>
+    </header>
+
+    <div class="cifras mb-4">
+        <a class="cifra @(Model.Pendientes > 0 ? "destacada" : "")" asp-action="Moderacion">
+            <strong>@Model.Pendientes</strong>
+            <span>@(Model.Pendientes == 1 ? "publicación para revisar" : "publicaciones para revisar")</span>
+        </a>
+        <a class="cifra @(Model.AsociacionesPendientes > 0 ? "destacada" : "")" asp-action="Asociaciones">
+            <strong>@Model.AsociacionesPendientes</strong>
+            <span>@(Model.AsociacionesPendientes == 1 ? "asociación para verificar" : "asociaciones para verificar")</span>
+        </a>
+        <a class="cifra @(Model.ComprobantesEnRevision > 0 ? "destacada" : "")" asp-action="Colectas">
+            <strong>@Model.ComprobantesEnRevision</strong>
+            <span>@(Model.ComprobantesEnRevision == 1 ? "colecta para corroborar" : "colectas para corroborar")</span>
+        </a>
+        <a class="cifra @(Model.DenunciasPendientes > 0 ? "destacada" : "")" asp-action="Denuncias">
+            <strong>@Model.DenunciasPendientes</strong>
+            <span>@(Model.DenunciasPendientes == 1 ? "publicación denunciada" : "publicaciones denunciadas")</span>
+        </a>
+        <div class="cifra"><strong>@Model.Publicadas</strong><span>publicadas</span></div>
+        <div class="cifra"><strong>@Model.EnProceso</strong><span>en proceso de adopción</span></div>
+        <div class="cifra"><strong>@Model.Adoptadas</strong><span>adoptadas</span></div>
+        <div class="cifra"><strong>@Model.SolicitudesAbiertas</strong><span>solicitudes sin responder</span></div>
+        <a class="cifra" asp-action="Usuarios"><strong>@Model.Usuarios</strong><span>usuarios</span></a>
+        <a class="cifra @(Model.ErroresUltimaSemana > 0 ? "destacada" : "")" asp-action="Errores">
+            <strong>@Model.ErroresUltimaSemana</strong>
+            <span>@(Model.ErroresUltimaSemana == 1 ? "error esta semana" : "errores esta semana")</span>
+        </a>
+    </div>
+
+    <div class="panel">
+        <div class="encabezado-seccion mb-3">
+            <h2 class="h3">Últimos movimientos</h2>
+            <a asp-action="Auditoria" class="btn btn-sm btn-outline-primary">Ver auditoría completa</a>
+        </div>
+        <partial name="_TablaAuditoria" model="Model.UltimosMovimientos" />
+    </div>
+</div>

@@ -1,0 +1,50 @@
+@model ErroresVM
+@{
+    ViewData["Title"] = "Errores del sistema";
+}
+
+<div class="container">
+    <header class="encabezado-pagina encabezado-seccion">
+        <div>
+            <h1>Errores del sistema</h1>
+            <p>Fallas inesperadas que vio alguien navegando el sitio. Con la ruta y el detalle podés reproducirlas y corregirlas.</p>
+        </div>
+        @if (Model.Total > 0)
+        {
+            <button type="button" class="btn btn-outline-primary"
+                    data-accion="@Url.Action("VaciarErrores")"
+                    data-confirmar="¿Vaciar el registro de errores?"
+                    data-texto="Se borran los @Model.Total errores guardados."
+                    data-boton="Vaciar" data-peligro="true">Vaciar registro</button>
+        }
+    </header>
+
+    <div class="panel">
+        @if (Model.Errores.Count == 0)
+        {
+            <div class="vacio">
+                <img src="~/img/isotipo.svg" alt="" />
+                <p>No se registraron errores. 🎉</p>
+            </div>
+        }
+        else
+        {
+            @if (Model.Total > Model.Errores.Count)
+            {
+                <p class="small text-body-secondary">Se muestran los últimos @Model.Errores.Count de @Model.Total.</p>
+            }
+            @foreach (var e in Model.Errores)
+            {
+                <details class="error-registro">
+                    <summary>
+                        <span class="text-nowrap small text-body-secondary">@e.Fecha.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                        <code>@e.Metodo @e.Ruta</code>
+                        <span class="error-mensaje">@e.Mensaje</span>
+                    </summary>
+                    <p class="small mb-1"><strong>Tipo:</strong> @e.Tipo · <strong>Usuario:</strong> @(e.UsuarioId ?? "anónimo") · <strong>Traza:</strong> @e.TraceId</p>
+                    <pre>@e.Detalle</pre>
+                </details>
+            }
+        }
+    </div>
+</div>

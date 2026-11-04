@@ -1,0 +1,17 @@
+@model MascotaFormVM
+@{
+    ViewData["Title"] = "Cargar mascota";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Cargar mascota</h1>
+        <p>Primero la cargás; después decidís si publicarla para adopción.</p>
+    </header>
+    <partial name="_Form" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_FormScripts" />
+}

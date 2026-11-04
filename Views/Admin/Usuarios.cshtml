@@ -1,0 +1,75 @@
+@model List<UsuarioFilaVM>
+@{
+    ViewData["Title"] = "Usuarios";
+    var yo = User.Id();
+}
+
+<div class="container">
+    <header class="encabezado-pagina encabezado-seccion">
+        <div>
+            <h1>Usuarios</h1>
+            <p>Un usuario bloqueado no puede ingresar ni publicar. Sus publicaciones quedan como están.</p>
+        </div>
+        <form method="get" asp-action="Usuarios" class="d-flex gap-2" role="search">
+            <label for="q" class="visually-hidden">Buscar usuario</label>
+            <input id="q" name="q" value="@ViewBag.Busqueda" class="form-control" placeholder="Nombre o correo" />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+        </form>
+    </header>
+
+    <div class="panel">
+        <div class="table-responsive">
+            <table class="table tabla">
+                <thead>
+                    <tr>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Contacto</th>
+                        <th scope="col">Localidad</th>
+                        <th scope="col">Alta</th>
+                        <th scope="col">Mascotas</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model)
+                    {
+                        <tr>
+                            <td>
+                                @u.Nombre
+                                @if (u.EsAdmin)
+                                {
+                                    <span class="estado estado-proceso ms-1">Admin</span>
+                                }
+                                @if (u.EsAsociacion)
+                                {
+                                    <span class="estado estado-hogar ms-1">Asociación</span>
+                                }
+                            </td>
+                            <td><small>@u.Email<br />@u.Telefono</small></td>
+                            <td>@(u.Localidad ?? "—")</td>
+                            <td class="text-nowrap">@u.FechaAlta.ToString("dd/MM/yyyy")</td>
+                            <td>@u.Mascotas</td>
+                            <td>
+                                <span class="estado @(u.Bloqueado ? "estado-alerta" : "estado-ok")">@(u.Bloqueado ? "Bloqueado" : "Activo")</span>
+                            </td>
+                            <td class="text-end">
+                                @if (u.Id != yo)
+                                {
+                                    <button type="button" class="btn btn-sm @(u.Bloqueado ? "btn-outline-primary" : "btn-link-suave")"
+                                            data-accion="@Url.Action("AlternarBloqueo", new { id = u.Id })"
+                                            data-confirmar="@(u.Bloqueado ? $"¿Desbloquear a {u.Nombre}?" : $"¿Bloquear a {u.Nombre}?")"
+                                            data-texto="@(u.Bloqueado ? "Va a poder volver a ingresar." : "Se cierra su sesión y no va a poder ingresar.")"
+                                            data-boton="@(u.Bloqueado ? "Desbloquear" : "Bloquear")"
+                                            data-peligro="@(u.Bloqueado ? "false" : "true")">
+                                        @(u.Bloqueado ? "Desbloquear" : "Bloquear")
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

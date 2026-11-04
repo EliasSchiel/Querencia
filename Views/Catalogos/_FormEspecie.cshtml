@@ -1,0 +1,22 @@
+@model Especie
+
+<form asp-action="GuardarEspecie" method="post" data-ajax novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title h4">@(Model.Id == 0 ? "Nueva especie" : "Editar especie")</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" asp-for="Id" />
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" />
+        <span asp-validation-for="Nombre" class="field-validation-error"></span>
+        @if (Model.Id == 0)
+        {
+            <div class="form-text">Se crea con la raza «Mestizo»; después podés agregar más.</div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+    </div>
+</form>

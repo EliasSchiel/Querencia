@@ -1,0 +1,46 @@
+@model OlvideContrasenaVM
+@{
+    ViewData["Title"] = "Recuperar contraseña";
+    var enviado = ViewBag.Enviado == true;
+    var enlaceDesarrollo = TempData["EnlaceDesarrollo"] as string;
+}
+
+<div class="container">
+    <div class="formulario-angosto pt-5">
+        <h1 class="h2">Recuperar contraseña</h1>
+
+        @if (enviado)
+        {
+            <div class="panel">
+                <p class="mb-2"><i class="bi bi-envelope-check text-success"></i> <strong>Revisá tu correo.</strong></p>
+                <p class="mb-0 text-body-secondary">Si hay una cuenta con ese correo, te mandamos un enlace para elegir una contraseña nueva. Vence en 2 horas. Si no lo ves, buscalo en spam o promociones.</p>
+                @if (enlaceDesarrollo != null)
+                {
+                    <div class="alert alert-warning small mt-3 mb-0">
+                        <strong>Modo desarrollo:</strong> no hay correo configurado, así que el enlace se muestra acá.
+                        <a href="@enlaceDesarrollo" class="d-block text-break mt-1">Abrir el enlace</a>
+                    </div>
+                }
+            </div>
+            <p class="mt-3"><a asp-action="Login">Volver a ingresar</a></p>
+        }
+        else
+        {
+            <p class="text-body-secondary mb-4">Escribí el correo con el que te registraste y te mandamos un enlace para elegir una contraseña nueva.</p>
+            <form asp-action="OlvideContrasena" method="post" class="panel" novalidate>
+                <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+                <div class="mb-4">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email" autofocus />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Enviar enlace</button>
+            </form>
+            <p class="mt-3"><a asp-action="Login">Volver a ingresar</a></p>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

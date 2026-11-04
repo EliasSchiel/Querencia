@@ -1,0 +1,54 @@
+@model RendicionVM
+@{
+    var p = Model.Publicacion!;
+    var m = p.Mascota!;
+    ViewData["Title"] = $"Rendir la colecta de {m.Nombre}";
+}
+
+<div class="container">
+    <header class="encabezado-pagina d-flex gap-3 align-items-center">
+        <div class="arco flex-shrink-0" style="width: 80px"><img src="@m.FotoUrl()" alt="" /></div>
+        <div>
+            <h1 class="mb-1">Rendir la colecta de @m.Nombre</h1>
+            <p class="mb-0">
+                Recaudado: @((p.MontoRecaudado ?? 0).Pesos())@(p.MontoObjetivo.HasValue ? $" de {p.MontoObjetivo.Value.Pesos()}" : "").
+                Subí la factura o el comprobante de lo que pagaste con ese dinero.
+            </p>
+        </div>
+    </header>
+
+    <form asp-action="Rendir" asp-route-id="@p.Id" method="post" enctype="multipart/form-data" class="panel" style="max-width: 720px" novalidate>
+        <div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+
+        @if (p.Comprobante?.Estado == EstadoComprobante.Rechazado)
+        {
+            <div class="aviso-rechazo mb-3"><strong>El comprobante anterior fue rechazado:</strong> @p.Comprobante.MotivoRechazo</div>
+        }
+
+        <div class="mb-3">
+            <label asp-for="Descripcion" class="form-label"></label>
+            <textarea asp-for="Descripcion" class="form-control" rows="4"
+                      placeholder="Ej.: cirugía de fémur e internación de 8 días en la Veterinaria San Roque. Sobraron $5.000 que usamos en la medicación."></textarea>
+            <div class="form-text">Este texto se muestra en la ficha cuando aprobemos el comprobante, para que quienes donaron vean en qué se usó.</div>
+            <span asp-validation-for="Descripcion" class="field-validation-error"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="MontoRendido" class="form-label"></label>
+            <input asp-for="MontoRendido" type="number" min="1" step="1" class="form-control" style="max-width: 240px" />
+            <span asp-validation-for="MontoRendido" class="field-validation-error"></span>
+        </div>
+        <div class="mb-4">
+            <label asp-for="Archivo" class="form-label"></label>
+            <input asp-for="Archivo" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp" />
+            <div class="form-text">PDF de hasta 10 MB o una foto nítida de hasta 5 MB. El archivo es privado: solo lo ve el equipo de Querencia.</div>
+            <span asp-validation-for="Archivo" class="field-validation-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-ocre" data-testid="btn-enviar-comprobante">Enviar comprobante</button>
+        <a asp-action="Mias" class="btn btn-outline-primary">Volver</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

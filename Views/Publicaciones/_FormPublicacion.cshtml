@@ -1,0 +1,98 @@
+@model PublicacionFormVM
+@{
+    var esNueva = Model.Id == 0;
+    var descripciones = new Dictionary<TipoPublicacion, string>
+    {
+        [TipoPublicacion.Adopcion] = "Busca una familia definitiva.",
+        [TipoPublicacion.PrimerHogar] = "Cachorros o rescatados que nunca tuvieron casa.",
+        [TipoPublicacion.Transito] = "Un hogar temporal mientras se recupera o hasta que lo adopten.",
+        [TipoPublicacion.PedidoAyuda] = "Una urgencia que necesita donaciones. No recibe solicitudes."
+    };
+}
+
+<div asp-validation-summary="ModelOnly" data-testid="errores-formulario" class="validation-summary-errors mb-3" role="alert"></div>
+<input type="hidden" asp-for="MascotaId" />
+<input type="hidden" asp-for="Id" />
+
+@if (Model.EsAsociacion && esNueva)
+{
+    <fieldset class="mb-4">
+        <legend class="form-label">@Html.DisplayNameFor(x => x.Tipo)</legend>
+        <div class="opciones-tipo">
+            @foreach (var t in Enum.GetValues<TipoPublicacion>())
+            {
+                <label class="opcion-tipo">
+                    <input type="radio" name="Tipo" value="@t" checked="@(Model.Tipo == t)" />
+                    <span>
+                        <strong>@t.Nombre()</strong>
+                        <small>@descripciones[t]</small>
+                    </span>
+                </label>
+            }
+        </div>
+    </fieldset>
+}
+else
+{
+    <input type="hidden" asp-for="Tipo" />
+    @if (Model.Tipo != TipoPublicacion.Adopcion)
+    {
+        <p><span class="@Model.Tipo.CssClase() tipo-en-linea">@Model.Tipo.Nombre()</span></p>
+    }
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="ProvinciaId" class="form-label"></label>
+        <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select" data-localidades="#LocalidadId">
+            <option value="">Elegí…</option>
+        </select>
+        <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="LocalidadId" class="form-label"></label>
+        <select asp-for="LocalidadId" asp-items="@(ViewBag.Localidades as SelectList)" class="form-select">
+            <option value="">Elegí…</option>
+        </select>
+        <span asp-validation-for="LocalidadId" class="field-validation-error"></span>
+    </div>
+</div>
+
+<div class="campos-ayuda" data-solo-tipo="PedidoAyuda">
+    <div class="mb-3">
+        <label asp-for="DetalleAyuda" class="form-label"></label>
+        <textarea asp-for="DetalleAyuda" class="form-control" rows="4"
+                  placeholder="Ej.: necesita una cirugía de fémur y diez días de internación."></textarea>
+        <span asp-validation-for="DetalleAyuda" class="field-validation-error"></span>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            <label asp-for="MontoObjetivo" class="form-label"></label>
+            <input asp-for="MontoObjetivo" type="number" min="1000" step="1" class="form-control" />
+            <span asp-validation-for="MontoObjetivo" class="field-validation-error"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="FechaLimite" class="form-label"></label>
+            <input asp-for="FechaLimite" type="date" class="form-control" min="@Hora.Hoy.ToString("yyyy-MM-dd")" />
+            <span asp-validation-for="FechaLimite" class="field-validation-error"></span>
+        </div>
+    </div>
+    <p class="form-text">Las donaciones llegan con los datos de «Mi asociación». Revisá que estén cargados.</p>
+    @if (esNueva)
+    {
+        <div data-testid="nota-colectas" class="nota-colectas @(Model.ColectasSinRendir >= Publicacion.MaxColectasSinRendir ? "nota-colectas-limite" : "")">
+            <strong>Tenés @Model.ColectasSinRendir de @Publicacion.MaxColectasSinRendir colectas sin rendir.</strong>
+            Cuando cierres esta colecta vas a tener que subir el comprobante de lo que pagaste con lo recaudado
+            (por ejemplo, la factura del veterinario). Hasta que lo aprobemos, la colecta cuenta para el límite.
+            Así cuidamos la confianza de quienes donan.
+        </div>
+    }
+</div>
+
+<div class="mb-4" data-ocultar-tipo="PedidoAyuda">
+    <label asp-for="Requisitos" class="form-label">@(Model.Tipo == TipoPublicacion.Transito ? "Qué necesita su tránsito" : "Qué le pedís a la familia adoptante")</label>
+    <textarea asp-for="Requisitos" class="form-control" rows="4"
+              placeholder="Ej.: patio cerrado, compromiso de castración, que no quede solo todo el día."></textarea>
+    <div class="form-text">Opcional. Ayuda a que se postulen personas que encajen.</div>
+    <span asp-validation-for="Requisitos" class="field-validation-error"></span>
+</div>

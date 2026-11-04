@@ -1,0 +1,30 @@
+@model PublicacionFormVM
+@{
+    ViewData["Title"] = $"Editar la publicación de {Model.MascotaNombre}";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Publicación de @Model.MascotaNombre</h1>
+        <p>@(Model.EsAsociacion ? "Los cambios se ven enseguida." : "Al guardar, la publicación vuelve a revisión.")</p>
+    </header>
+
+    <div class="panel" style="max-width: 720px">
+        @if (!string.IsNullOrEmpty(Model.MotivoRechazo))
+        {
+            <div class="aviso-rechazo mb-4">
+                <strong>Motivo del rechazo:</strong> @Model.MotivoRechazo
+                <div class="mt-1">Si hace falta cambiar fotos o datos de la mascota, <a asp-controller="Mascotas" asp-action="Editar" asp-route-id="@Model.MascotaId">editala acá</a>.</div>
+            </div>
+        }
+        <form asp-action="Editar" asp-route-id="@Model.Id" method="post" novalidate>
+            <partial name="_FormPublicacion" model="Model" />
+            <button type="submit" class="btn btn-primary">@(string.IsNullOrEmpty(Model.MotivoRechazo) ? "Guardar cambios" : "Reenviar a revisión")</button>
+            <a asp-action="Mias" class="btn btn-outline-primary">Cancelar</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
