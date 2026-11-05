@@ -189,6 +189,36 @@ public class CuentaController : BaseController
 
     public IActionResult AccesoDenegado() => View();
 
+    // ------------------------------------------------------------ cambiar contraseña
+
+    [Authorize, HttpGet]
+    public IActionResult CambiarContrasena() => View(new CambiarContrasenaVM());
+
+    /// <summary>
+    /// Cambia la contraseña verificando la actual. Identity actualiza el sello de seguridad, así que
+    /// las sesiones abiertas en otros dispositivos se cierran; la de este navegador se renueva.
+    /// </summary>
+    [Authorize, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("cuenta")]
+    public async Task<IActionResult> CambiarContrasena(CambiarContrasenaVM vm)
+    {
+        if (!ModelState.IsValid) return View(vm);
+
+        var u = await _users.GetUserAsync(User);
+        if (u == null) return RedirectToAction(nameof(Login));
+
+        var resultado = await _users.ChangePasswordAsync(u, vm.PasswordActual, vm.PasswordNueva);
+        if (!resultado.Succeeded)
+        {
+            foreach (var error in resultado.Errors)
+                ModelState.AddModelError(error.Code == "PasswordMismatch" ? nameof(vm.PasswordActual) : string.Empty, error.Description);
+            return View(vm);
+        }
+
+        await _signIn.RefreshSignInAsync(u);
+        Avisar("Cambiaste tu contraseña. Las sesiones abiertas en otros dispositivos se cerraron.");
+        return User.IsInRole(Roles.Asociacion) ? RedirectToAction("Mia", "Asociaciones") : RedirectToAction(nameof(Perfil));
+    }
+
     // ------------------------------------------------------------ eliminar cuenta
 
     /// <summary>

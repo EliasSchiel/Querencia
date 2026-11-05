@@ -334,6 +334,52 @@ public class AdminController : BaseController
         return View(filas);
     }
 
+    /// <summary>
+    /// Agrega o quita el rol de Administrador. No permite quitárselo a uno mismo ni dejar el
+    /// sitio sin administradores. Los roles de Identity (AspNetUserRoles) no pasan por la auditoría
+    /// automática, así que el cambio se registra a mano en Auditorias.
+    /// </summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AlternarAdministrador(string id)
+    {
+        var u = await _users.FindByIdAsync(id);
+        if (u == null) return JsonError("No encontramos ese usuario.");
+        if (u.EsAsociacion) return JsonError("Una cuenta de asociación no puede ser administradora. Usá una cuenta personal.");
+        if (u.Email?.EndsWith("@querencia.invalid") == true) return JsonError("Esa cuenta fue eliminada.");
+
+        var esAdmin = await _users.IsInRoleAsync(u, Roles.Administrador);
+        if (esAdmin)
+        {
+            if (u.Id == UsuarioId) return JsonError("No podés quitarte el rol a vos mismo. Pedíselo a otro administrador.");
+            if ((await _users.GetUsersInRoleAsync(Roles.Administrador)).Count <= 1)
+                return JsonError("Es el único administrador: primero nombrá a otro.");
+            await _users.RemoveFromRoleAsync(u, Roles.Administrador);
+        }
+        else
+        {
+            await _users.AddToRoleAsync(u, Roles.Administrador);
+        }
+
+        // Cambia el sello de seguridad: su sesión abierta se cierra (en hasta un minuto, ver Program.cs)
+        // y al volver a ingresar la cookie trae los roles nuevos.
+        await _users.UpdateSecurityStampAsync(u);
+
+        _db.Auditorias.Add(new Auditoria
+        {
+            UsuarioId = UsuarioId,
+            Accion = "Modificación",
+            Entidad = nameof(ApplicationUser),
+            EntidadId = u.Id.Length > 50 ? u.Id[..50] : u.Id,
+            Fecha = Hora.Ahora,
+            Detalle = esAdmin ? "Rol Administrador: quitado" : "Rol Administrador: asignado"
+        });
+        await _db.SaveChangesAsync();
+
+        return JsonOk(esAdmin
+            ? $"{u.NombreCompleto} ya no es administrador/a."
+            : $"{u.NombreCompleto} ahora es administrador/a. Si tenía la sesión abierta, en un minuto se le pide ingresar de nuevo para ver el menú.");
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AlternarBloqueo(string id)
     {

@@ -124,7 +124,7 @@ public class AsistenteController : BaseController
         var sb = new StringBuilder();
         sb.AppendLine("""
             Sos el asistente de Querencia, una plataforma web de adopción responsable de mascotas para toda la Argentina.
-            Eslogan: "Amar es adoptar". Respondé en español rioplatense (vos), con calidez y en pocas oraciones (máximo 120 palabras).
+            Eslogan: "Amar es adoptar". Respondé en español argentino(vos), con calidez y en pocas oraciones (máximo 120 palabras).
 
             Cómo funciona Querencia:
             - Cualquiera puede ver las mascotas publicadas y filtrarlas por provincia. Para postularse o publicar hay que crear una cuenta gratis.

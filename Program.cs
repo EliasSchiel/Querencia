@@ -35,6 +35,11 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddErrorDescriber<IdentityErrorDescriberEs>();
 
+// Cada minuto se verifica que la sesión siga siendo válida (sello de seguridad). Así, si un
+// administrador bloquea a alguien o le cambia el rol, o la persona cambia su contraseña en otro
+// dispositivo, las sesiones viejas se cierran enseguida y no a los 30 minutos (valor por defecto).
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+
 // Los enlaces para restablecer la contraseña vencen a las 2 horas
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
 

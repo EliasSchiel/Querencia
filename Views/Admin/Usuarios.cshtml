@@ -53,7 +53,18 @@
                             <td>
                                 <span class="estado @(u.Bloqueado ? "estado-alerta" : "estado-ok")">@(u.Bloqueado ? "Bloqueado" : "Activo")</span>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
+                                @if (!u.EsAsociacion && (u.Id != yo || !u.EsAdmin))
+                                {
+                                    <button type="button" class="btn btn-sm btn-link-suave" data-testid="btn-alternar-admin"
+                                            data-accion="@Url.Action("AlternarAdministrador", new { id = u.Id })"
+                                            data-confirmar="@(u.EsAdmin ? $"¿Quitarle el rol de administrador a {u.Nombre}?" : $"¿Hacer administrador/a a {u.Nombre}?")"
+                                            data-texto="@(u.EsAdmin ? "Deja de ver el panel de administración." : "Va a poder moderar publicaciones, verificar asociaciones, ver datos de usuarios y la auditoría.")"
+                                            data-boton="@(u.EsAdmin ? "Quitar rol" : "Hacer administrador/a")"
+                                            data-peligro="@(u.EsAdmin ? "true" : "false")">
+                                        @(u.EsAdmin ? "Quitar admin" : "Hacer admin")
+                                    </button>
+                                }
                                 @if (u.Id != yo)
                                 {
                                     <button type="button" class="btn btn-sm @(u.Bloqueado ? "btn-outline-primary" : "btn-link-suave")"
