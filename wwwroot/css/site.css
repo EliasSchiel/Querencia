@@ -1569,6 +1569,7 @@ a.paso-tarjeta:focus-visible { outline: 3px solid var(--ocre); outline-offset: 3
     border-radius: 22px;
     background: var(--blanco);
     padding: clamp(1.25rem, 3vw, 2rem);
+    margin-top: 2rem;
 }
 
 .auspicios-encabezado {
