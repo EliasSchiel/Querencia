@@ -1,0 +1,69 @@
+@model AuspicianteFormVM
+@{
+    var nuevo = Model.Id == 0;
+    ViewData["Title"] = nuevo ? "Nuevo auspiciante" : $"Editar {Model.Nombre}";
+}
+
+<div class="container">
+    <div class="formulario-angosto pt-4 pb-5" style="max-width: 640px">
+        <a asp-action="Index" class="btn-link-suave"><i class="bi bi-arrow-left"></i> Auspiciantes</a>
+        <h1 class="mt-2">@(nuevo ? "Nuevo auspiciante" : Model.Nombre)</h1>
+
+        <form asp-action="@(nuevo ? "Crear" : "Editar")" method="post" enctype="multipart/form-data" class="panel mt-3" novalidate>
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="mb-3">
+                <label asp-for="Nombre" class="form-label"></label>
+                <input asp-for="Nombre" class="form-control" placeholder="Ej.: Veterinaria San Roque" />
+                <span asp-validation-for="Nombre" class="field-validation-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Descripcion" class="form-label"></label>
+                <input asp-for="Descripcion" class="form-control" placeholder="Ej.: Veterinaria · Santa Rosa" />
+                <span asp-validation-for="Descripcion" class="field-validation-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Url" class="form-label"></label>
+                <input asp-for="Url" class="form-control" placeholder="https://instagram.com/comercio" inputmode="url" />
+                <div class="form-text">Su sitio, Instagram o un enlace de WhatsApp (https://wa.me/549...).</div>
+                <span asp-validation-for="Url" class="field-validation-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Logo" class="form-label"></label>
+                @if (!string.IsNullOrEmpty(Model.LogoActual))
+                {
+                    <div class="mb-2"><img src="@Model.LogoActual" alt="Logo actual" class="logo-mini logo-mini-grande" /></div>
+                }
+                <input asp-for="Logo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                <div class="form-text">@(nuevo ? "JPG, PNG o WEBP de hasta 5 MB. Un PNG con fondo transparente queda mejor." : "Subí uno nuevo solo si querés reemplazarlo.")</div>
+                <span asp-validation-for="Logo" class="field-validation-error"></span>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4">
+                    <label asp-for="Orden" class="form-label"></label>
+                    <input asp-for="Orden" class="form-control" type="number" min="0" max="999" />
+                    <span asp-validation-for="Orden" class="field-validation-error"></span>
+                </div>
+                <div class="col-sm-4">
+                    <label asp-for="Desde" class="form-label"></label>
+                    <input asp-for="Desde" class="form-control" type="date" />
+                </div>
+                <div class="col-sm-4">
+                    <label asp-for="Hasta" class="form-label"></label>
+                    <input asp-for="Hasta" class="form-control" type="date" />
+                    <span asp-validation-for="Hasta" class="field-validation-error"></span>
+                </div>
+            </div>
+            <div class="form-check mb-4">
+                <input asp-for="Activo" class="form-check-input" />
+                <label asp-for="Activo" class="form-check-label"></label>
+            </div>
+            <button type="submit" class="btn btn-primary" data-testid="btn-guardar-auspiciante">@(nuevo ? "Agregar auspiciante" : "Guardar cambios")</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

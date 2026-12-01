@@ -78,6 +78,15 @@ public enum MotivoDenuncia
     [Display(Name = "Otro motivo")] Otro
 }
 
+public enum MotivoContacto
+{
+    [Display(Name = "Quiero auspiciar Querencia")] Auspiciar,
+    [Display(Name = "Pedir que agreguen una localidad")] Localidad,
+    [Display(Name = "Sugerencia o idea")] Sugerencia,
+    [Display(Name = "Algo no funciona")] Problema,
+    [Display(Name = "Otro motivo")] Otro
+}
+
 public enum EstadoDenuncia
 {
     [Display(Name = "Sin revisar")] Pendiente,

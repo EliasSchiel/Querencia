@@ -14,6 +14,9 @@ public class PanelAdminVM
     public int ComprobantesEnRevision { get; set; }
     public int DenunciasPendientes { get; set; }
     public int ErroresUltimaSemana { get; set; }
+    public int MensajesPendientes { get; set; }
+    public int AuspiciantesActivos { get; set; }
+    public int HistoriasPublicas { get; set; }
     public List<Auditoria> UltimosMovimientos { get; set; } = new();
 }
 

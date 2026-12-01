@@ -86,6 +86,7 @@ builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
 builder.Services.AddScoped<IArchivoService, ArchivoService>();
 builder.Services.AddScoped<ICorreoService, CorreoService>();
 builder.Services.AddScoped<IUbicacionService, UbicacionService>();
+builder.Services.AddScoped<IAvisosService, AvisosService>();
 builder.Services.AddHttpClient("georef", c =>
 {
     c.BaseAddress = new Uri("https://apis.datos.gob.ar/georef/api/v2.0/");
@@ -127,6 +128,7 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("asistente", h => Ventana(h, 15, TimeSpan.FromMinutes(10)));   // chat y descripciones con IA
     o.AddPolicy("cuenta", h => Ventana(h, 10, TimeSpan.FromMinutes(10)));      // login, registro, recuperar contraseña
     o.AddPolicy("denuncias", h => Ventana(h, 5, TimeSpan.FromHours(1)));
+    o.AddPolicy("contacto", h => Ventana(h, 5, TimeSpan.FromHours(1)));      // formulario de contacto
 });
 
 var app = builder.Build();

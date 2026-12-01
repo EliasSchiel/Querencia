@@ -139,13 +139,46 @@ public class SeguimientoFormVM
 
     [Display(Name = "Foto (opcional)")]
     public IFormFile? Foto { get; set; }
+
+    [Display(Name = "Compartir esta novedad en «Historias felices»")]
+    public bool Publico { get; set; }
 }
 
 public class AdopcionDetalleVM
 {
     public Adopcion Adopcion { get; set; } = null!;
     public bool EsAdoptante { get; set; }
+    public bool EsDador { get; set; }
+
+    /// <summary>Cuándo había visto el seguimiento quien dio la mascota (para marcar las novedades nuevas).</summary>
+    public DateTime? NovedadesVistasAntes { get; set; }
+
     public SeguimientoFormVM NuevoSeguimiento { get; set; } = new();
+}
+
+public class HistoriaFelizVM
+{
+    public int SeguimientoId { get; set; }
+    public int AdopcionId { get; set; }
+    public string Mascota { get; set; } = string.Empty;
+    public string Foto { get; set; } = string.Empty;
+    public string Texto { get; set; } = string.Empty;
+    public DateTime Fecha { get; set; }
+    public DateTime FechaAdopcion { get; set; }
+    public string NombreAdoptante { get; set; } = string.Empty;
+    public string? Lugar { get; set; }
+    public string? Especie { get; set; }
+
+    /// <summary>En la página pública solo se muestra el primer nombre de quien adoptó.</summary>
+    public string PrimerNombre => NombreAdoptante.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "La familia";
+}
+
+public class HistoriasVM
+{
+    public List<HistoriaFelizVM> Historias { get; set; } = new();
+    public int Pagina { get; set; } = 1;
+    public int TotalPaginas { get; set; } = 1;
+    public int Total { get; set; }
 }
 
 public class RechazoRequest

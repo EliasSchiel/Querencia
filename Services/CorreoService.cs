@@ -8,7 +8,8 @@ public interface ICorreoService
     /// <summary>True si hay un servidor SMTP configurado (sección "Correo").</summary>
     bool Configurado { get; }
 
-    Task EnviarAsync(string para, string asunto, string html);
+    /// <param name="responderA">Si se indica, «Responder» en el correo va a esa dirección (por ejemplo, a quien escribió por el formulario de contacto).</param>
+    Task EnviarAsync(string para, string asunto, string html, string? responderA = null);
 }
 
 /// <summary>
@@ -32,7 +33,7 @@ public class CorreoService : ICorreoService
         !string.IsNullOrWhiteSpace(_config["Correo:Usuario"]) &&
         !string.IsNullOrWhiteSpace(_config["Correo:Password"]);
 
-    public async Task EnviarAsync(string para, string asunto, string html)
+    public async Task EnviarAsync(string para, string asunto, string html, string? responderA = null)
     {
         if (!Configurado)
         {
@@ -51,6 +52,7 @@ public class CorreoService : ICorreoService
             IsBodyHtml = true
         };
         mensaje.To.Add(para);
+        if (!string.IsNullOrWhiteSpace(responderA)) mensaje.ReplyToList.Add(responderA);
 
         using var smtp = new SmtpClient(_config["Correo:Servidor"], _config.GetValue("Correo:Puerto", 587))
         {

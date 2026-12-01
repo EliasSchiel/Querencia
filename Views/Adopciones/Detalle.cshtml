@@ -28,7 +28,13 @@
         </aside>
 
         <div class="col-lg-8">
-            <h2>Seguimiento</h2>
+            <div class="encabezado-seccion mb-2">
+                <h2 class="mb-0">Seguimiento</h2>
+                @if (!a.EsTransito)
+                {
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="Historias" asp-action="Index">Ver Historias felices</a>
+                }
+            </div>
             <p class="text-body-secondary">
                 @(Model.EsAdoptante
                     ? $"Contale a {m.Duenio?.NombreCorto} cómo se va adaptando {m.Nombre}. Una foto de vez en cuando vale mucho."
@@ -49,7 +55,18 @@
                         <label asp-for="NuevoSeguimiento.Foto" class="form-label"></label>
                         <input asp-for="NuevoSeguimiento.Foto" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
                     </div>
-                    <button type="submit" class="btn btn-primary">Compartir novedad</button>
+                    @if (!a.EsTransito)
+                    {
+                        <div class="form-check compartir-historia mb-3">
+                            <input asp-for="NuevoSeguimiento.Publico" class="form-check-input" data-testid="chk-historia-publica" />
+                            <label asp-for="NuevoSeguimiento.Publico" class="form-check-label"></label>
+                            <div class="form-text">
+                                Se muestran la foto, lo que escribas, el nombre de @m.Nombre y tu primer nombre. Nunca tu apellido ni tus datos de contacto.
+                                Podés dejar de compartirla cuando quieras.
+                            </div>
+                        </div>
+                    }
+                    <button type="submit" class="btn btn-primary" data-testid="btn-compartir-novedad">Compartir novedad</button>
                 </form>
             }
 
@@ -62,12 +79,34 @@
                 <ul class="linea-tiempo">
                     @foreach (var n in seguimientos)
                     {
-                        <li>
+                        var esNueva = Model.EsDador && (Model.NovedadesVistasAntes == null || n.Fecha > Model.NovedadesVistasAntes);
+                        <li data-testid="novedad">
                             <strong>@n.Fecha.ToString("d 'de' MMMM 'de' yyyy")</strong>
+                            @if (esNueva)
+                            {
+                                <span class="estado estado-espera ms-2">Nueva</span>
+                            }
+                            @if (n.Publico)
+                            {
+                                <span class="estado estado-hogar ms-2" title="Se ve en Historias felices">En Historias felices</span>
+                            }
                             <p class="mb-0" style="white-space: pre-line">@n.Comentario</p>
                             @if (!string.IsNullOrEmpty(n.FotoRuta))
                             {
                                 <img src="@n.FotoRuta" alt="Foto de @m.Nombre el @n.Fecha.ToString("dd/MM")" loading="lazy" />
+                            }
+                            @if (Model.EsAdoptante && !a.EsTransito)
+                            {
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-sm btn-link-suave" data-testid="btn-alternar-historia"
+                                            data-accion="@Url.Action("AlternarPublico", new { id = n.Id })"
+                                            data-confirmar="@(n.Publico ? "¿Dejar de mostrar esta novedad en Historias felices?" : "¿Compartir esta novedad en Historias felices?")"
+                                            data-texto="@(n.Publico ? "Va a seguir acá, en el seguimiento." : "Se muestran la foto, el texto, el nombre de la mascota y tu primer nombre.")"
+                                            data-boton="@(n.Publico ? "Dejar de compartir" : "Compartir")">
+                                        <i class="bi @(n.Publico ? "bi-eye-slash" : "bi-stars")"></i>
+                                        @(n.Publico ? "Dejar de compartir" : "Compartir en Historias felices")
+                                    </button>
+                                </div>
                             }
                         </li>
                     }

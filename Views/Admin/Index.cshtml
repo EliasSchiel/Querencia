@@ -26,11 +26,17 @@
             <strong>@Model.DenunciasPendientes</strong>
             <span>@(Model.DenunciasPendientes == 1 ? "publicación denunciada" : "publicaciones denunciadas")</span>
         </a>
+        <a class="cifra @(Model.MensajesPendientes > 0 ? "destacada" : "")" asp-action="Mensajes">
+            <strong>@Model.MensajesPendientes</strong>
+            <span>@(Model.MensajesPendientes == 1 ? "mensaje de contacto sin atender" : "mensajes de contacto sin atender")</span>
+        </a>
         <div class="cifra"><strong>@Model.Publicadas</strong><span>publicadas</span></div>
         <div class="cifra"><strong>@Model.EnProceso</strong><span>en proceso de adopción</span></div>
         <div class="cifra"><strong>@Model.Adoptadas</strong><span>adoptadas</span></div>
         <div class="cifra"><strong>@Model.SolicitudesAbiertas</strong><span>solicitudes sin responder</span></div>
         <a class="cifra" asp-action="Usuarios"><strong>@Model.Usuarios</strong><span>usuarios</span></a>
+        <a class="cifra" asp-controller="Auspiciantes" asp-action="Index"><strong>@Model.AuspiciantesActivos</strong><span>@(Model.AuspiciantesActivos == 1 ? "auspiciante activo" : "auspiciantes activos")</span></a>
+        <a class="cifra" asp-controller="Historias" asp-action="Index"><strong>@Model.HistoriasPublicas</strong><span>@(Model.HistoriasPublicas == 1 ? "historia feliz publicada" : "historias felices publicadas")</span></a>
         <a class="cifra @(Model.ErroresUltimaSemana > 0 ? "destacada" : "")" asp-action="Errores">
             <strong>@Model.ErroresUltimaSemana</strong>
             <span>@(Model.ErroresUltimaSemana == 1 ? "error esta semana" : "errores esta semana")</span>

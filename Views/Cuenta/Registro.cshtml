@@ -46,6 +46,7 @@
                             <option value="">Elegí…</option>
                         </select>
                         <span asp-validation-for="LocalidadId" class="field-validation-error"></span>
+        <div class="form-text">¿No está tu localidad? <a asp-controller="Contacto" asp-action="Index" asp-route-motivo="Localidad" target="_blank" rel="noopener">Pedí que la agreguemos</a>.</div>
                     </div>
                 </div>
                 <div class="form-text mb-3">Tu teléfono solo se muestra a la otra persona cuando una solicitud de adopción es aceptada.</div>

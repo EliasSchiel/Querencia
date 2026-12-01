@@ -1,4 +1,5 @@
 @model List<Adopcion>
+@using Querencia.Services
 @{
     ViewData["Title"] = "Adopciones y tránsitos";
     var uid = User.Id();
@@ -7,7 +8,7 @@
 <div class="container">
     <header class="encabezado-pagina">
         <h1>Adopciones y tránsitos</h1>
-        <p>Las mascotas que recibiste y las que entregaste, con su seguimiento.</p>
+        <p>Las mascotas que recibiste y las que entregaste, con su seguimiento. Las novedades que la familia elige compartir aparecen en <a asp-controller="Historias" asp-action="Index">Historias felices</a>.</p>
     </header>
 
     <div class="panel">
@@ -27,6 +28,18 @@
                 <div class="arco"><img src="@m.FotoUrl()" alt="Foto de @m.Nombre" /></div>
                 <div>
                     <h3>@m.Nombre @if (a.EsTransito) { <span class="tipo tipo-transito tipo-en-linea">Tránsito</span> }</h3>
+                    @if (adopte && AvisosService.FaltaNovedad(a))
+                    {
+                        <span class="estado estado-espera mb-1" data-testid="aviso-falta-novedad">Contá cómo está @m.Nombre</span>
+                    }
+                    else if (!adopte)
+                    {
+                        var nuevas = a.Seguimientos.Count(n => a.NovedadesVistasEn == null || n.Fecha > a.NovedadesVistasEn);
+                        if (nuevas > 0)
+                        {
+                            <span class="estado estado-hogar mb-1" data-testid="aviso-novedades">@(nuevas == 1 ? "1 novedad nueva" : $"{nuevas} novedades nuevas")</span>
+                        }
+                    }
                     <p class="mascota-datos mb-0">
                         @(a.EsTransito
                             ? (adopte ? $"Sos su tránsito desde el {a.FechaEntrega:dd/MM/yyyy}. Te la confió {m.Duenio?.NombreCorto}."

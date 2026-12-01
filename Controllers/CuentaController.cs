@@ -265,6 +265,12 @@ public class CuentaController : BaseController
 
         _db.Favoritos.RemoveRange(_db.Favoritos.Where(f => f.UsuarioId == u.Id));
 
+        // Sus novedades dejan de mostrarse en «Historias felices» (quedan solo en el seguimiento).
+        var historias = await _db.Seguimientos
+            .Where(x => x.Publico && x.Adopcion!.Solicitud!.SolicitanteId == u.Id)
+            .ToListAsync();
+        foreach (var h in historias) h.Publico = false;
+
         // Asociación: deja de mostrarse y se borran sus datos de contacto y de cobro.
         var a = await _db.Asociaciones.FirstOrDefaultAsync(x => x.UsuarioId == u.Id);
         if (a != null)

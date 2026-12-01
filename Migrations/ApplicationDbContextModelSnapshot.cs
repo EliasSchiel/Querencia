@@ -187,6 +187,9 @@ namespace Querencia.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<DateTime?>("NovedadesVistasEn")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("SolicitudId")
                         .HasColumnType("int");
 
@@ -456,6 +459,65 @@ namespace Querencia.Migrations
                     b.HasIndex("UsuarioId");
 
                     b.ToTable("Auditorias");
+                });
+
+            modelBuilder.Entity("Querencia.Models.Auspiciante", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreadoPorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("Desde")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("Hasta")
+                        .HasColumnType("date");
+
+                    b.Property<string>("LogoRuta")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Activo", "Orden");
+
+                    b.ToTable("Auspiciantes");
                 });
 
             modelBuilder.Entity("Querencia.Models.ComprobanteColecta", b =>
@@ -746,6 +808,75 @@ namespace Querencia.Migrations
                     b.ToTable("Mascotas");
                 });
 
+            modelBuilder.Entity("Querencia.Models.MensajeContacto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Atendido")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AtendidoPorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaAtencion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LocalidadPedida")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Mensaje")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ProvinciaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtendidoPorId");
+
+                    b.HasIndex("ProvinciaId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("Atendido", "Fecha");
+
+                    b.ToTable("MensajesContacto");
+                });
+
             modelBuilder.Entity("Querencia.Models.Provincia", b =>
                 {
                     b.Property<int>("Id")
@@ -960,9 +1091,14 @@ namespace Querencia.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<bool>("Publico")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AdopcionId");
+
+                    b.HasIndex("Publico", "Fecha");
 
                     b.ToTable("Seguimientos");
                 });
@@ -1245,6 +1381,30 @@ namespace Querencia.Migrations
                     b.Navigation("Duenio");
 
                     b.Navigation("Raza");
+                });
+
+            modelBuilder.Entity("Querencia.Models.MensajeContacto", b =>
+                {
+                    b.HasOne("Querencia.Models.ApplicationUser", "AtendidoPor")
+                        .WithMany()
+                        .HasForeignKey("AtendidoPorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Querencia.Models.Provincia", "Provincia")
+                        .WithMany()
+                        .HasForeignKey("ProvinciaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Querencia.Models.ApplicationUser", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AtendidoPor");
+
+                    b.Navigation("Provincia");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Querencia.Models.Publicacion", b =>

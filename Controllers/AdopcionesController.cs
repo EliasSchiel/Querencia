@@ -90,11 +90,23 @@ public class AdopcionesController : BaseController
         var esDador = a.Solicitud.Publicacion!.Mascota!.DuenioId == UsuarioId;
         if (!esAdoptante && !esDador && !User.IsInRole(Roles.Administrador)) return Forbid();
 
+        // Quien dio la mascota ya vio las novedades: dejan de contarse como nuevas en el menú.
+        var vistasAntes = a.NovedadesVistasEn;
+        if (esDador && a.Seguimientos.Any(s => vistasAntes == null || s.Fecha > vistasAntes))
+        {
+            var marca = await _db.Adopciones.FirstAsync(x => x.Id == a.Id);
+            marca.NovedadesVistasEn = Hora.Ahora;
+            await _db.SaveChangesAsync();
+        }
+
         return View(new AdopcionDetalleVM
         {
             Adopcion = a,
             EsAdoptante = esAdoptante,
-            NuevoSeguimiento = new SeguimientoFormVM { AdopcionId = a.Id }
+            EsDador = esDador,
+            NovedadesVistasAntes = vistasAntes,
+            // Las historias felices son de adopciones; los tránsitos son temporales y no se publican.
+            NuevoSeguimiento = new SeguimientoFormVM { AdopcionId = a.Id, Publico = false }
         });
     }
 
@@ -142,17 +154,40 @@ public class AdopcionesController : BaseController
             return RedirectToAction(nameof(Detalle), new { id = vm.AdopcionId });
         }
 
+        var publico = vm.Publico && !a.EsTransito;
         _db.Seguimientos.Add(new Seguimiento
         {
             AdopcionId = a.Id,
             Fecha = Hora.Ahora,
             Comentario = vm.Comentario.Trim(),
-            FotoRuta = vm.Foto != null ? await _archivos.GuardarImagenAsync(vm.Foto, "seguimientos") : null
+            FotoRuta = vm.Foto != null ? await _archivos.GuardarImagenAsync(vm.Foto, "seguimientos") : null,
+            Publico = publico
         });
         await _db.SaveChangesAsync();
 
-        Avisar("Gracias por contar cómo sigue.");
+        Avisar(publico
+            ? "Gracias por contar cómo sigue. Tu novedad ya se ve en «Historias felices»."
+            : "Gracias por contar cómo sigue.");
         return RedirectToAction(nameof(Detalle), new { id = vm.AdopcionId });
+    }
+
+    /// <summary>
+    /// Quien adoptó decide, novedad por novedad, si se muestra en «Historias felices».
+    /// Solo aplica a adopciones (no a tránsitos).
+    /// </summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AlternarPublico(int id)
+    {
+        var s = await _db.Seguimientos.Include(x => x.Adopcion!).ThenInclude(a => a.Solicitud)
+            .FirstOrDefaultAsync(x => x.Id == id && x.Adopcion!.Solicitud!.SolicitanteId == UsuarioId);
+        if (s == null) return JsonError("No encontramos esa novedad.");
+        if (s.Adopcion!.EsTransito) return JsonError("Las novedades de un tránsito no se publican en «Historias felices».");
+
+        s.Publico = !s.Publico;
+        await _db.SaveChangesAsync();
+        return JsonOk(s.Publico
+            ? "Listo: la novedad se ve en «Historias felices»."
+            : "La novedad dejó de mostrarse en «Historias felices».");
     }
 
     private static IQueryable<Adopcion> ConDatos(IQueryable<Adopcion> q) => q

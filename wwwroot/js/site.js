@@ -1,5 +1,4 @@
-// Querencia — utilidades comunes: AJAX con token antiforgery, avisos y
-// confirmaciones con SweetAlert2, botones de acción declarativos y modales.
+// Querencia — utilidades comunes, como lo son: AJAX con token antiforgery, avisos y  confirmaciones con SweetAlert2, botones de acción declarativos y modales.
 "use strict";
 
 const Q = (() => {
@@ -109,10 +108,10 @@ document.addEventListener("click", async (ev) => {
             sessionStorage.removeItem("q-aviso");
             Q.aviso(pendiente);
         }
-    } catch { /* sin sessionStorage: no pasa nada */ }
+    } catch { /* sin sessionStorage: no hace nada */ }
 })();
 
-// --------------------------------------------------------------------------
+
 // Favoritos: el corazón alterna sin recargar.
 document.addEventListener("click", async (ev) => {
     const btn = ev.target.closest("[data-favorito]");
@@ -141,8 +140,7 @@ document.addEventListener("click", async (ev) => {
 });
 
 // --------------------------------------------------------------------------
-// Modales con formularios parciales (catálogos). El botón indica qué vista
-// cargar: <button data-modal="/Catalogos/FormRaza/4">
+// Modales con formularios parciales (catálogos). El botón indica qué vista cargar: <button data-modal="/Catalogos/FormRaza/4">
 const modalEl = document.getElementById("modalGeneral");
 
 function prepararFormularioModal(contenedor) {

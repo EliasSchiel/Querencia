@@ -1,0 +1,68 @@
+@model List<Auspiciante>
+@{
+    var lugar = ViewBag.Lugar as string ?? "inicio";
+    var libres = Querencia.ViewComponents.AuspiciantesViewComponent.Lugares - Model.Count;
+}
+@*
+    Banda de auspiciantes. Siempre rotulada como publicidad y separada del contenido propio.
+    Los enlaces llevan rel="sponsored": así se lo indica a los buscadores.
+*@
+<section class="auspicios" aria-labelledby="auspicios-titulo-@lugar" data-testid="banda-auspiciantes">
+    <div class="auspicios-encabezado">
+        <div>
+            <span class="auspicios-etiqueta">Publicidad</span>
+            <h2 id="auspicios-titulo-@lugar" class="auspicios-titulo">Auspician Querencia</h2>
+        </div>
+        <a class="auspicios-enlace" asp-controller="Contacto" asp-action="Index" asp-route-motivo="Auspiciar">Quiero auspiciar <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <a class="auspicio-invitacion-ancha" asp-controller="Contacto" asp-action="Index" asp-route-motivo="Auspiciar" data-testid="auspicio-libre">
+            <span class="auspicio-libre-icono"><i class="bi bi-shop"></i></span>
+            <span>
+                <strong>¿Tenés un comercio o un emprendimiento?</strong>
+                Aparecé acá y ayudá a que Querencia siga siendo gratis para las familias y las asociaciones.
+            </span>
+            <span class="btn btn-ocre">Auspiciar</span>
+        </a>
+    }
+    else
+    {
+        <div class="auspicios-grilla">
+            @foreach (var a in Model)
+            {
+                var tieneEnlace = !string.IsNullOrWhiteSpace(a.Url);
+                <article class="auspicio" data-testid="auspiciante">
+                    <div class="auspicio-logo"><img src="@a.LogoRuta" alt="Logo de @a.Nombre" loading="lazy" /></div>
+                    <h3>
+                        @if (tieneEnlace)
+                        {
+                            <a href="@a.Url" target="_blank" rel="sponsored noopener">@a.Nombre</a>
+                        }
+                        else
+                        {
+                            @a.Nombre
+                        }
+                    </h3>
+                    @if (!string.IsNullOrWhiteSpace(a.Descripcion))
+                    {
+                        <p>@a.Descripcion</p>
+                    }
+                    @if (tieneEnlace)
+                    {
+                        <span class="auspicio-visitar" aria-hidden="true">Visitar <i class="bi bi-box-arrow-up-right"></i></span>
+                    }
+                </article>
+            }
+            @for (var i = 0; i < libres; i++)
+            {
+                <a class="auspicio auspicio-libre" asp-controller="Contacto" asp-action="Index" asp-route-motivo="Auspiciar" data-testid="auspicio-libre">
+                    <span class="auspicio-libre-icono"><i class="bi bi-shop"></i></span>
+                    <strong>Tu comercio acá</strong>
+                    <span>Sumate como auspiciante</span>
+                </a>
+            }
+        </div>
+    }
+</section>

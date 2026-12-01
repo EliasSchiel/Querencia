@@ -36,8 +36,12 @@ public class HomeController : BaseController
         ViewBag.PedidosAyuda = await publicadas
             .Where(p => p.Tipo == TipoPublicacion.PedidoAyuda)
             .OrderBy(p => p.FechaLimite ?? DateTime.MaxValue)
-            .Take(3)
+            .Take(4)
             .ToListAsync();
+
+        // La portada se arma en grupos de 4: 4 puertas, 8 mascotas (2 filas), 4 urgencias,
+        // 4 pasos, 4 historias, 4 auspiciantes y 4 invitaciones.
+        ViewBag.Historias = await HistoriasController.UltimasAsync(_db, 4);
 
         ViewBag.Adoptadas = await _db.Publicaciones.CountAsync(p => p.Estado == EstadoPublicacion.Adoptada);
         ViewBag.Asociaciones = await _db.Asociaciones.CountAsync(a => a.Estado == EstadoAsociacion.Verificada);

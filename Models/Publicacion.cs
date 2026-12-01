@@ -117,7 +117,17 @@ public class Adopcion : EntidadAuditable
     [MaxLength(300)]
     public string? ActaPdfRuta { get; set; }
 
+    /// <summary>
+    /// Última vez que quien dio la mascota abrió el seguimiento. Las novedades posteriores se
+    /// cuentan como «nuevas» en el menú. No se registra en la auditoría (ver ApplicationDbContext).
+    /// </summary>
+    public DateTime? NovedadesVistasEn { get; set; }
+
     public ICollection<Seguimiento> Seguimientos { get; set; } = new List<Seguimiento>();
+
+    /// <summary>Días sin novedades a partir de los cuales se le recuerda al adoptante que cuente cómo sigue.</summary>
+    public const int DiasPrimerSeguimiento = 7;
+    public const int DiasEntreSeguimientos = 30;
 }
 
 public class Seguimiento : EntidadAuditable
@@ -132,6 +142,12 @@ public class Seguimiento : EntidadAuditable
 
     [MaxLength(300)]
     public string? FotoRuta { get; set; }
+
+    /// <summary>
+    /// Quien adoptó aceptó mostrar esta novedad en «Historias felices» (foto, texto, nombre de la
+    /// mascota y su primer nombre). Un administrador puede quitarla.
+    /// </summary>
+    public bool Publico { get; set; }
 }
 
 public class Favorito

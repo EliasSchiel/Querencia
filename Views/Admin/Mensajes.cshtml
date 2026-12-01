@@ -1,0 +1,85 @@
+@model MensajesAdminVM
+@{
+    ViewData["Title"] = "Mensajes de contacto";
+    string Icono(MotivoContacto m) => m switch
+    {
+        MotivoContacto.Auspiciar => "bi-shop",
+        MotivoContacto.Localidad => "bi-geo-alt",
+        MotivoContacto.Sugerencia => "bi-lightbulb",
+        MotivoContacto.Problema => "bi-bug",
+        _ => "bi-chat-dots"
+    };
+}
+
+<div class="container">
+    <header class="encabezado-pagina d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <h1>Mensajes de contacto</h1>
+            <p>@(Model.Pendientes == 0 ? "No hay mensajes sin atender." : Model.Pendientes == 1 ? "Hay un mensaje sin atender." : $"Hay {Model.Pendientes} mensajes sin atender.")
+               Respondé desde tu correo y después marcalo como atendido.</p>
+        </div>
+        <nav class="tipos-filtro" aria-label="Filtro">
+            <a class="@(!Model.Todos ? "activo" : "")" asp-action="Mensajes">Sin atender</a>
+            <a class="@(Model.Todos ? "activo" : "")" asp-action="Mensajes" asp-route-todos="true">Todos</a>
+        </nav>
+    </header>
+
+    @if (Model.Mensajes.Count == 0)
+    {
+        <div class="panel vacio">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>@(Model.Todos ? "Todavía no llegó ningún mensaje." : "Estás al día.")</p>
+        </div>
+    }
+    @foreach (var m in Model.Mensajes)
+    {
+        var asunto = Uri.EscapeDataString($"Re: {m.Motivo.Nombre()} — Querencia");
+        <article class="panel mensaje-contacto @(m.Atendido ? "atendido" : "")" data-testid="mensaje-contacto">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <div>
+                    <span class="estado @(m.Atendido ? "estado-neutro" : "estado-espera")">@(m.Atendido ? "Atendido" : "Sin atender")</span>
+                    <strong class="ms-2"><i class="bi @Icono(m.Motivo)"></i> @m.Motivo.Nombre()</strong>
+                </div>
+                <small class="text-body-secondary">@m.Fecha.ToString("dd/MM/yyyy HH:mm")</small>
+            </div>
+            <p class="mb-1"><strong>@m.Nombre</strong> · <a href="mailto:@m.Email?subject=@asunto">@m.Email</a>@(m.Telefono != null ? $" · {m.Telefono}" : "")</p>
+            @if (m.LocalidadPedida != null)
+            {
+                <p class="mb-1">Pide agregar <strong>@m.LocalidadPedida</strong>, @m.Provincia?.Nombre.</p>
+            }
+            <p class="mensaje-texto">@m.Mensaje</p>
+            @if (m.Atendido && m.AtendidoPor != null)
+            {
+                <p class="small text-body-secondary mb-2">Atendido por @m.AtendidoPor.NombreCompleto el @m.FechaAtencion?.ToString("dd/MM/yyyy HH:mm").</p>
+            }
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="mailto:@m.Email?subject=@asunto"><i class="bi bi-reply"></i> Responder</a>
+                @if (m.LocalidadPedida != null && !m.Atendido)
+                {
+                    if (Model.LocalidadYaCargada.Contains(m.Id))
+                    {
+                        <span class="small text-body-secondary align-self-center">Esa localidad ya está cargada.</span>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-sm btn-primary" data-testid="btn-crear-localidad"
+                                data-accion="@Url.Action("CrearLocalidadPedida", new { id = m.Id })"
+                                data-confirmar="¿Agregar @m.LocalidadPedida (@m.Provincia?.Nombre)?"
+                                data-texto="Revisá que el nombre esté bien escrito: así lo van a ver todos."
+                                data-boton="Agregar localidad">
+                            <i class="bi bi-geo-alt"></i> Agregar la localidad
+                        </button>
+                    }
+                }
+                @if (m.Motivo == MotivoContacto.Auspiciar && !m.Atendido)
+                {
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="Auspiciantes" asp-action="Crear"><i class="bi bi-shop"></i> Cargar auspiciante</a>
+                }
+                <button type="button" class="btn btn-sm btn-link-suave" data-testid="btn-alternar-atendido"
+                        data-accion="@Url.Action("AlternarAtendido", new { id = m.Id })">
+                    @(m.Atendido ? "Volver a pendientes" : "Marcar como atendido")
+                </button>
+            </div>
+        </article>
+    }
+</div>

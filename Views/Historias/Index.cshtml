@@ -1,0 +1,65 @@
+@model HistoriasVM
+@{
+    ViewData["Title"] = "Historias felices";
+    ViewData["Descripcion"] = "Cómo siguen las mascotas que encontraron familia en Querencia, contado por quienes las adoptaron.";
+}
+
+<div class="container">
+    <header class="encabezado-pagina">
+        <h1>Historias felices</h1>
+        <p>
+            Después de cada adopción, la familia puede contar cómo sigue la mascota. Estas son las novedades que eligieron compartir.
+            @if (Model.Total > 0)
+            {
+                <text>Ya hay @(Model.Total == 1 ? "una historia" : $"{Model.Total} historias").</text>
+            }
+        </p>
+    </header>
+
+    @if (Model.Historias.Count == 0)
+    {
+        <div class="panel vacio" data-testid="sin-historias">
+            <img src="~/img/isotipo.svg" alt="" />
+            <p>Todavía no hay historias publicadas. Cuando una familia comparta cómo le va a su mascota, la vas a ver acá.</p>
+            <a class="btn btn-primary" asp-controller="Publicaciones" asp-action="Index">Ver mascotas que buscan hogar</a>
+        </div>
+    }
+    else
+    {
+        <div class="grilla-historias" data-testid="grilla-historias">
+            @foreach (var h in Model.Historias)
+            {
+                <partial name="_HistoriaCard" model="h" />
+            }
+        </div>
+
+        @if (Model.TotalPaginas > 1)
+        {
+            <nav class="paginacion mt-5" aria-label="Páginas">
+                <ul class="pagination justify-content-center">
+                    @for (var i = 1; i <= Model.TotalPaginas; i++)
+                    {
+                        <li class="page-item @(i == Model.Pagina ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-pagina="@i" aria-current="@(i == Model.Pagina ? "page" : null)">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+
+    <section class="invitacion-historias panel mt-5 mb-5">
+        <div>
+            <h2 class="h3 mb-1">¿Adoptaste en Querencia?</h2>
+            <p class="mb-0 text-body-secondary">Entrá a «Adopciones y tránsitos», contá cómo está y marcá «Compartir en Historias felices».</p>
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-ocre" asp-controller="Adopciones" asp-action="Index">Contar una novedad</a>
+        }
+        else
+        {
+            <a class="btn btn-ocre" asp-controller="Cuenta" asp-action="Login" asp-route-returnUrl="@Url.Action("Index", "Adopciones")">Ingresar para contar</a>
+        }
+    </section>
+</div>

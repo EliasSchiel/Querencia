@@ -1,4 +1,5 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject Querencia.Services.IAvisosService AvisosService
 @{
     var autenticado = User.Identity?.IsAuthenticated == true;
     var esAdmin = User.IsInRole(Roles.Administrador);
@@ -6,6 +7,8 @@
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
     string Activo(string c) => controlador == c ? "active" : "";
     var adsenseCliente = Config["AdSense:ClientId"];
+    // Seguimientos post-adopción pendientes y novedades sin ver (se marcan en «Mi cuenta»).
+    var avisos = autenticado && User.Id() is { } uid ? await AvisosService.ContarAsync(uid) : null;
 
     // Datos para buscadores y para la vista previa al compartir (Open Graph). Cada vista puede
     // definir ViewData["Descripcion"], ["OgTitulo"], ["OgImagen"] y ["OgImagenAlt"].
@@ -85,6 +88,8 @@
                                     <li><a class="dropdown-item" asp-controller="Admin" asp-action="Asociaciones">Asociaciones por verificar</a></li>
                                     <li><a class="dropdown-item" asp-controller="Admin" asp-action="Colectas">Colectas para corroborar</a></li>
                                     <li><a class="dropdown-item" asp-controller="Admin" asp-action="Denuncias">Denuncias</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Mensajes" data-testid="nav-admin-mensajes">Mensajes de contacto</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Auspiciantes" asp-action="Index" data-testid="nav-admin-auspiciantes">Auspiciantes</a></li>
                                     <li><a class="dropdown-item" asp-controller="Admin" asp-action="Usuarios">Usuarios</a></li>
                                     <li><a class="dropdown-item" asp-controller="Catalogos" asp-action="Index">Especies, razas y localidades</a></li>
                                     <li><a class="dropdown-item" asp-controller="Admin" asp-action="Auditoria">Auditoría</a></li>
@@ -103,6 +108,10 @@
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-testid="menu-cuenta">
                                     <i class="bi bi-person-circle"></i> Mi cuenta
+                                    @if (avisos?.Total > 0)
+                                    {
+                                        <span class="punto-aviso" data-testid="aviso-cuenta" title="Tenés novedades en el seguimiento de tus adopciones">@avisos.Total</span>
+                                    }
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     @if (esAsociacion)
@@ -115,7 +124,15 @@
                                     {
                                         <li><a class="dropdown-item" asp-controller="Solicitudes" asp-action="Index">Mis solicitudes</a></li>
                                     }
-                                    <li><a class="dropdown-item" asp-controller="Adopciones" asp-action="Index">Adopciones y tránsitos</a></li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Adopciones" asp-action="Index" data-testid="nav-adopciones">
+                                            Adopciones y seguimiento
+                                            @if (avisos?.Total > 0)
+                                            {
+                                                <span class="punto-aviso">@avisos.Total</span>
+                                            }
+                                        </a>
+                                    </li>
                                     <li><hr class="dropdown-divider" /></li>
                                     @if (!esAsociacion)
                                     {
@@ -165,6 +182,7 @@
                         <li><a asp-controller="Publicaciones" asp-action="Index">Mascotas</a></li>
                         <li><a asp-controller="Publicaciones" asp-action="Index" asp-route-Tipo="@((int)TipoPublicacion.Transito)">Ser tránsito</a></li>
                         <li><a href="@Url.Action("Index", "Home")#como-funciona">Cómo funciona</a></li>
+                        <li><a asp-controller="Historias" asp-action="Index" data-testid="pie-historias">Historias felices</a></li>
                     </ul>
                 </div>
                 <div class="col-6 col-md-3">
@@ -180,6 +198,8 @@
                     <ul class="list-unstyled">
                         <li><a asp-controller="Home" asp-action="Nosotros">Nuestra historia</a></li>
                         <li><a href="@Url.Action("Index", "Donar")#sostener">Sostené Querencia</a></li>
+                        <li><a asp-controller="Contacto" asp-action="Index" asp-route-motivo="Auspiciar">Auspiciá Querencia</a></li>
+                        <li><a asp-controller="Contacto" asp-action="Index" data-testid="pie-contacto">Contacto</a></li>
                         <li><a asp-controller="Home" asp-action="Terminos" data-testid="pie-terminos">Términos y condiciones</a></li>
                         <li><a asp-controller="Home" asp-action="Privacidad" data-testid="pie-privacidad">Privacidad</a></li>
                     </ul>

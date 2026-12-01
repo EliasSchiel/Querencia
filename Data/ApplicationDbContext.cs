@@ -34,6 +34,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ComprobanteColecta> ComprobantesColecta => Set<ComprobanteColecta>();
     public DbSet<Denuncia> Denuncias => Set<Denuncia>();
     public DbSet<RegistroError> RegistrosError => Set<RegistroError>();
+    public DbSet<Auspiciante> Auspiciantes => Set<Auspiciante>();
+    public DbSet<MensajeContacto> MensajesContacto => Set<MensajeContacto>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -49,6 +51,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         b.Properties<EstadoComprobante>().HaveConversion<string>().HaveMaxLength(20);
         b.Properties<MotivoDenuncia>().HaveConversion<string>().HaveMaxLength(30);
         b.Properties<EstadoDenuncia>().HaveConversion<string>().HaveMaxLength(30);
+        b.Properties<MotivoContacto>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -132,6 +135,24 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         b.Entity<RegistroError>().HasIndex(e => e.Fecha);
 
+        // Historias felices: se buscan las novedades públicas, de la más nueva a la más vieja.
+        b.Entity<Seguimiento>().HasIndex(s => new { s.Publico, s.Fecha });
+
+        b.Entity<Auspiciante>().HasIndex(a => new { a.Activo, a.Orden });
+        b.Entity<Auspiciante>().Property(a => a.Desde).HasColumnType("date");
+        b.Entity<Auspiciante>().Property(a => a.Hasta).HasColumnType("date");
+
+        b.Entity<MensajeContacto>()
+            .HasOne(m => m.Provincia).WithMany()
+            .HasForeignKey(m => m.ProvinciaId);
+        b.Entity<MensajeContacto>()
+            .HasOne(m => m.Usuario).WithMany()
+            .HasForeignKey(m => m.UsuarioId);
+        b.Entity<MensajeContacto>()
+            .HasOne(m => m.AtendidoPor).WithMany()
+            .HasForeignKey(m => m.AtendidoPorId);
+        b.Entity<MensajeContacto>().HasIndex(m => new { m.Atendido, m.Fecha });
+
         // SQL Server no admite varios caminos de borrado en cascada hacia una tabla.
         // Por defecto nada se borra en cascada; se habilita solo donde tiene sentido.
         foreach (var fk in b.Model.GetEntityTypes()
@@ -159,7 +180,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     private static readonly HashSet<string> CamposIgnorados = new()
     {
         "PasswordHash", "SecurityStamp", "ConcurrencyStamp", "NormalizedEmail", "NormalizedUserName",
-        "CreadoEn", "CreadoPorId", "ModificadoEn", "ModificadoPorId"
+        "CreadoEn", "CreadoPorId", "ModificadoEn", "ModificadoPorId",
+        // Marca de lectura del seguimiento: cambia cada vez que se abre y no aporta al historial.
+        "NovedadesVistasEn"
     };
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -190,7 +213,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         var pendientes = new List<(EntityEntry Entry, string Accion, string? Clave, string? Detalle)>();
         foreach (var e in ChangeTracker.Entries())
         {
-            if (e.Entity is Auditoria or RegistroError || e.Metadata.ClrType.Namespace != typeof(Mascota).Namespace) continue;
+            if (e.Entity is Auditoria or RegistroError or MensajeContacto || e.Metadata.ClrType.Namespace != typeof(Mascota).Namespace) continue;
 
             switch (e.State)
             {

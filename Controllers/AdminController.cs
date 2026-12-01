@@ -43,14 +43,84 @@ public class AdminController : BaseController
             DenunciasPendientes = await _db.Denuncias.Where(d => d.Estado == EstadoDenuncia.Pendiente)
                 .Select(d => d.PublicacionId).Distinct().CountAsync(),
             ErroresUltimaSemana = await _db.RegistrosError.CountAsync(e => e.Fecha >= Hora.Ahora.AddDays(-7)),
+            MensajesPendientes = await _db.MensajesContacto.CountAsync(m => !m.Atendido),
+            AuspiciantesActivos = await _db.Auspiciantes.CountAsync(a => a.Activo),
+            HistoriasPublicas = await _db.Seguimientos.CountAsync(s => s.Publico),
             UltimosMovimientos = await _db.Auditorias.AsNoTracking().Include(a => a.Usuario)
                 .OrderByDescending(a => a.Id).Take(8).ToListAsync()
         });
     }
 
-    // ------------------------------------------------------------ moderación
+    
 
-    public async Task<IActionResult> Moderacion()
+    // ------------------------------------------------------------ mensajes de contacto
+
+    public async Task<IActionResult> Mensajes(bool todos = false)
+    {
+        var q = _db.MensajesContacto.AsNoTracking()
+            .Include(m => m.Provincia)
+            .Include(m => m.AtendidoPor)
+            .AsQueryable();
+        if (!todos) q = q.Where(m => !m.Atendido);
+
+        var mensajes = await q.OrderBy(m => m.Atendido).ThenByDescending(m => m.Fecha).Take(200).ToListAsync();
+
+        // Pedidos de localidad que ya están cargadas (por ejemplo, porque otra persona pidió la misma).
+        var yaCargadas = new HashSet<int>();
+        foreach (var m in mensajes.Where(m => m.LocalidadPedida != null && m.ProvinciaId != null))
+        {
+            if (await _db.Localidades.AnyAsync(l => l.ProvinciaId == m.ProvinciaId && l.Nombre == m.LocalidadPedida))
+                yaCargadas.Add(m.Id);
+        }
+
+        return View(new MensajesAdminVM
+        {
+            Mensajes = mensajes,
+            Todos = todos,
+            Pendientes = await _db.MensajesContacto.CountAsync(m => !m.Atendido),
+            LocalidadYaCargada = yaCargadas
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AlternarAtendido(int id)
+    {
+        var m = await _db.MensajesContacto.FindAsync(id);
+        if (m == null) return JsonError("No encontramos ese mensaje.");
+        m.Atendido = !m.Atendido;
+        m.AtendidoPorId = m.Atendido ? UsuarioId : null;
+        m.FechaAtencion = m.Atendido ? Hora.Ahora : null;
+        await _db.SaveChangesAsync();
+        return JsonOk(m.Atendido ? "Mensaje marcado como atendido." : "El mensaje volvió a pendientes.");
+    }
+
+    /// <summary>
+    /// Crea la localidad que alguien pidió por el formulario de contacto y marca el mensaje como
+    /// atendido. El alta de la localidad queda en la auditoría como cualquier otra.
+    /// </summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CrearLocalidadPedida(int id)
+    {
+        var m = await _db.MensajesContacto.FindAsync(id);
+        if (m == null || m.LocalidadPedida == null || m.ProvinciaId == null) return JsonError("Ese mensaje no pide una localidad.");
+
+        var nombre = string.Join(' ', m.LocalidadPedida.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (nombre.Length is < 2 or > 80) return JsonError("El nombre de la localidad no es válido. Cargala a mano desde Catálogos.");
+
+        var existe = await _db.Localidades.AnyAsync(l => l.ProvinciaId == m.ProvinciaId && l.Nombre == nombre);
+        if (!existe) _db.Localidades.Add(new Localidad { Nombre = nombre, ProvinciaId = m.ProvinciaId });
+
+        m.Atendido = true;
+        m.AtendidoPorId = UsuarioId;
+        m.FechaAtencion = Hora.Ahora;
+        await _db.SaveChangesAsync();
+
+        return JsonOk(existe
+            ? $"{nombre} ya estaba cargada. El mensaje quedó atendido."
+            : $"Se agregó {nombre}. Ya se puede elegir al publicar. Acordate de responderle a {m.Nombre}.");
+    }
+
+        public async Task<IActionResult> Moderacion()
     {
         var pendientes = await _db.Publicaciones.AsNoTracking()
             .Where(p => p.Estado == EstadoPublicacion.Pendiente)

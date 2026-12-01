@@ -100,6 +100,10 @@
             }
         </div>
 
+        <div class="mt-5">
+            @await Component.InvokeAsync("Auspiciantes", new { lugar = "listado" })
+        </div>
+
         @if (Model.TotalPaginas > 1)
         {
             <nav class="paginacion mt-5" aria-label="Páginas">

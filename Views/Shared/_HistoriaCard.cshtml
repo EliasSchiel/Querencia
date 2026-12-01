@@ -1,0 +1,24 @@
+@model HistoriaFelizVM
+@{
+    var esAdmin = User.IsInRole(Roles.Administrador);
+    var recortar = ViewData["Recortar"] as bool? == true;
+}
+<article class="historia-feliz" data-testid="historia-feliz">
+    <div class="arco"><img src="@Model.Foto" alt="@Model.Mascota en su nueva casa" loading="lazy" /></div>
+    <div class="historia-cuerpo">
+        <h3>@Model.Mascota</h3>
+        <p class="historia-meta">
+            <i class="bi bi-house-heart"></i>
+            En su casa desde @Model.FechaAdopcion.ToString("MMMM 'de' yyyy")@(string.IsNullOrEmpty(Model.Lugar) ? "" : $" · {Model.Lugar}")
+        </p>
+        <blockquote class="@(recortar ? "historia-texto recortado" : "historia-texto")">@Model.Texto</blockquote>
+        <p class="historia-firma">Contado por @Model.PrimerNombre, @Model.Fecha.ToString("d 'de' MMMM")</p>
+        @if (esAdmin && !recortar)
+        {
+            <button type="button" class="btn btn-sm btn-link-suave text-danger p-0"
+                    data-accion="@Url.Action("Ocultar", "Historias", new { id = Model.SeguimientoId })"
+                    data-confirmar="¿Quitar esta historia de la página pública?" data-texto="Va a seguir en el seguimiento de la adopción."
+                    data-boton="Quitar" data-peligro="true" data-quitar=".historia-feliz">Quitar de la página</button>
+        }
+    </div>
+</article>

@@ -1,0 +1,133 @@
+@model ContactoVM
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    ViewData["Title"] = "Contacto";
+    ViewData["Descripcion"] = "Escribile al equipo de Querencia: auspicios, localidades que faltan, sugerencias o problemas.";
+    var enviado = ViewBag.Enviado as bool? == true;
+    var motivos = Enum.GetValues<MotivoContacto>();
+    string Icono(MotivoContacto m) => m switch
+    {
+        MotivoContacto.Auspiciar => "bi-shop",
+        MotivoContacto.Localidad => "bi-geo-alt",
+        MotivoContacto.Sugerencia => "bi-lightbulb",
+        MotivoContacto.Problema => "bi-bug",
+        _ => "bi-chat-dots"
+    };
+}
+
+<div class="container">
+    <div class="row g-4 g-lg-5 pt-4 pb-5">
+        <div class="col-lg-5">
+            <h1>Escribinos</h1>
+            <p class="bajada-pagina">Leemos todos los mensajes y respondemos al correo que nos dejes, normalmente en uno o dos días.</p>
+
+            <ul class="contacto-motivos">
+                <li>
+                    <span class="contacto-motivo-icono"><i class="bi bi-shop"></i></span>
+                    <div><strong>Auspiciar Querencia</strong><span>Tu comercio aparece en la portada y en el listado de mascotas, frente a familias de toda la región.</span></div>
+                </li>
+                <li>
+                    <span class="contacto-motivo-icono"><i class="bi bi-geo-alt"></i></span>
+                    <div><strong>Falta mi localidad</strong><span>Decinos cuál es y en qué provincia, y la agregamos para que puedas publicar.</span></div>
+                </li>
+                <li>
+                    <span class="contacto-motivo-icono"><i class="bi bi-lightbulb"></i></span>
+                    <div><strong>Ideas y problemas</strong><span>Si algo no funciona o se te ocurre cómo mejorar el sitio, contanos.</span></div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="col-lg-7">
+            @if (enviado)
+            {
+                <div class="panel text-center py-5" data-testid="contacto-enviado">
+                    <span class="contacto-ok"><i class="bi bi-envelope-check"></i></span>
+                    <h2 class="mt-3">¡Gracias! Recibimos tu mensaje.</h2>
+                    <p class="mx-auto text-body-secondary">Te vamos a responder al correo que nos dejaste.</p>
+                    <a class="btn btn-outline-primary mt-2" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+                </div>
+            }
+            else
+            {
+                <form asp-action="Index" method="post" class="panel" novalidate data-testid="form-contacto">
+                    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                    <fieldset class="mb-3">
+                        <legend class="form-label">¿Sobre qué nos escribís?</legend>
+                        <div class="opciones-motivo">
+                            @foreach (var m in motivos)
+                            {
+                                <label class="opcion-motivo">
+                                    <input type="radio" name="Motivo" value="@m" checked="@(Model.Motivo == m)" data-testid="motivo-@m" />
+                                    <span><i class="bi @Icono(m)"></i> @m.Nombre()</span>
+                                </label>
+                            }
+                        </div>
+                        <span asp-validation-for="Motivo" class="field-validation-error"></span>
+                    </fieldset>
+
+                    <div class="row g-3 mb-3" id="camposLocalidad" hidden="@(Model.Motivo != MotivoContacto.Localidad)">
+                        <div class="col-sm-6">
+                            <label asp-for="ProvinciaId" class="form-label"></label>
+                            <select asp-for="ProvinciaId" asp-items="@(ViewBag.Provincias as SelectList)" class="form-select">
+                                <option value="">Elegí la provincia</option>
+                            </select>
+                            <span asp-validation-for="ProvinciaId" class="field-validation-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="LocalidadPedida" class="form-label"></label>
+                            <input asp-for="LocalidadPedida" class="form-control" placeholder="Ej.: Anguil" />
+                            <span asp-validation-for="LocalidadPedida" class="field-validation-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Nombre" class="form-label"></label>
+                            <input asp-for="Nombre" class="form-control" autocomplete="name" />
+                            <span asp-validation-for="Nombre" class="field-validation-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" autocomplete="email" />
+                            <span asp-validation-for="Email" class="field-validation-error"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Telefono" class="form-label"></label>
+                        <input asp-for="Telefono" class="form-control" autocomplete="tel" inputmode="tel" />
+                        <span asp-validation-for="Telefono" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Mensaje" class="form-label"></label>
+                        <textarea asp-for="Mensaje" class="form-control" rows="5" data-testid="txt-mensaje-contacto"></textarea>
+                        <span asp-validation-for="Mensaje" class="field-validation-error"></span>
+                    </div>
+
+                    @* Campo trampa para robots: oculto para las personas y para los lectores de pantalla. *@
+                    <div class="campo-trampa" aria-hidden="true">
+                        <label for="Sitio">No completes este campo</label>
+                        <input type="text" id="Sitio" name="Sitio" tabindex="-1" autocomplete="off" />
+                    </div>
+
+                    <p class="form-text">Usamos estos datos solo para responderte. Más detalles en la <a asp-controller="Home" asp-action="Privacidad">política de privacidad</a>.</p>
+                    <button type="submit" class="btn btn-primary" data-testid="btn-enviar-contacto">Enviar mensaje</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Los campos de provincia y localidad se muestran solo para «Pedir que agreguen una localidad».
+        (() => {
+            const campos = document.getElementById("camposLocalidad");
+            if (!campos) return;
+            document.querySelectorAll('input[name="Motivo"]').forEach(r => r.addEventListener("change", () => {
+                campos.hidden = r.value !== "Localidad" || !r.checked;
+            }));
+        })();
+    </script>
+}
